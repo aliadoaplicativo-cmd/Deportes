@@ -874,6 +874,19 @@
 
     function abrirModalNuevoDT() {
         ['ndtDni', 'ndtNombres', 'ndtApellidos', 'ndtTelefono'].forEach(id => document.getElementById(id).value = "");
+        const depsDisp = (estadoGlobal.deportesHabilitados && estadoGlobal.deportesHabilitados.length > 0)
+            ? estadoGlobal.deportesHabilitados
+            : CATALOGO_DEPORTES;
+        const depActual = estadoGlobal.deporteActivoCoord || "Fútbol";
+        const contDeps = document.getElementById('ndtContenedorDeportes');
+        if (contDeps) {
+            contDeps.innerHTML = depsDisp.map(d => {
+                const meta = META_DEPORTE[d] || META_DEPORTE["Fútbol"];
+                return `<label class="flex items-center gap-1.5 text-xs font-bold bg-white border border-slate-200 px-2.5 py-2 rounded-xl cursor-pointer">
+                    <input type="checkbox" value="${d}" class="chk-ndt-dep w-4 h-4" ${d === depActual ? 'checked' : ''}> ${meta.icon} ${d}
+                </label>`;
+            }).join("");
+        }
         document.getElementById('ndtFormCrear').classList.remove('hidden');
         document.getElementById('ndtExitoCrear').classList.add('hidden');
         document.getElementById('modalNuevoDT').classList.replace('hidden', 'flex');
@@ -882,12 +895,16 @@
 
     async function guardarNuevoDTBackend() {
         const dni = document.getElementById('ndtDni').value.trim(), nom = document.getElementById('ndtNombres').value.trim(), ap = document.getElementById('ndtApellidos').value.trim(), tel = document.getElementById('ndtTelefono').value.trim();
+        const depsSel = [];
+        document.querySelectorAll('.chk-ndt-dep:checked').forEach(c => depsSel.push(c.value));
         if (!dni || !nom || !ap) return mostrarAlerta("Complete DNI, Nombres y Apellidos.");
+        if (depsSel.length === 0) return mostrarAlerta("Seleccione al menos un deporte que entrena el DT.");
         const btn = document.getElementById('btnGuardarNuevoDTBackend'); btn.innerText = "Guardando..."; btn.disabled = true;
         try {
             const formData = new URLSearchParams();
             formData.append('action', 'registrarNuevoProfesor'); formData.append('dni', dni); formData.append('nombres', nom);
             formData.append('apellidos', ap); formData.append('telefono', tel); formData.append('idColegio', estadoGlobal.idColegio);
+            formData.append('deportesAsignados', depsSel.join(', '));
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
             if (data.exito) {
@@ -911,9 +928,12 @@
 
     async function cargarModuloDT() {
         const sel = document.getElementById("selNuevoDT");
+        const depActivo = estadoGlobal.deporteActivoCoord || "";
+        const lblDep = document.getElementById("lblFiltroDeporteDT");
+        if (lblDep) lblDep.innerText = depActivo ? `Filtrado por: ${depActivo}` : "Todos los deportes";
         sel.innerHTML = "<option value=''>Cargando profesores...</option>";
         try {
-            const res = await fetch(`${URL_BACKEND}?action=obtenerProfesores&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);
+            const res = await fetch(`${URL_BACKEND}?action=obtenerProfesores&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}${depActivo ? `&deporte=${encodeURIComponent(depActivo)}` : ''}`);
             const data = await res.json();
             profesoresColegio = data.profesores || [];
             sel.innerHTML = "<option value=''>Seleccione un Profesor...</option>" + profesoresColegio.map(p => `<option value="${p.dni}">${p.nombre}</option>`).join("");
@@ -958,9 +978,17 @@
         const contenedor = document.getElementById("listaJugadoresModulo");
         contenedor.innerHTML = "<p class='col-span-2 text-center text-slate-500 animate-pulse my-10'>Cargando plantilla...</p>";
         try {
-            const res = await fetch(`${URL_BACKEND}?action=obtenerJugadoresEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);
+            const eqInfo = getEquipoActivoProfesor();
+            const res = await fetch(`${URL_BACKEND}?action=obtenerRoster&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&grados=${encodeURIComponent(eqInfo.categoria || '')}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);
             const data = await res.json();
-            jugadoresCoordCache = ordenarPorCamiseta(data.jugadores || []);
+            const sels = ordenarPorCamiseta(data.seleccionados || []);
+            const disps = ordenarPorCamiseta(data.disponibles || []);
+            rosterActual = {
+                seleccionados: sels,
+                disponibles: disps,
+                docsRequeridos: data.docsRequeridos || ["Ficha de Inscripción", "Examen Médico", "Autorización de Padres"]
+            };
+            jugadoresCoordCache = sels;
             renderGridJugadoresCoord_();
         } catch (e) { contenedor.innerHTML = "<p class='col-span-2 text-center text-red-500'>Error de conexión.</p>"; }
     }
@@ -969,7 +997,9 @@
     // 2. FLUJOS DEL PROFESOR / DT (FÚTBOL & VÓLEY)
     // ==========================================
     function getEquipoActivoProfesor() {
-        return estadoGlobal.equiposProfesor.find(e => e.idEquipo === estadoGlobal.idEquipoSeleccionado) || { deporte: "Fútbol", categoria: "" };
+        return estadoGlobal.equiposProfesor.find(e => e.idEquipo === estadoGlobal.idEquipoSeleccionado)
+            || estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado)
+            || { deporte: estadoGlobal.deporteActivoCoord || "Fútbol", categoria: "" };
     }
 
     async function cargarMenuProfesor() {
@@ -1488,7 +1518,7 @@
             if (base64FotoNuevo) formData.append('fotoBase64', base64FotoNuevo);
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
-            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalNuevoJugador(); cargarRosterProfe(); } else throw new Error(data.error || "Error al registrar.");
+            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalNuevoJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al registrar.");
         } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "Registrar y Agregar"; btn.disabled = false; }
     }
 
@@ -1527,7 +1557,7 @@
             if (base64FotoEditar) formData.append('fotoBase64', base64FotoEditar);
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
-            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); cargarRosterProfe(); } else throw new Error(data.error || "Error al actualizar.");
+            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al actualizar.");
         } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "💾 Guardar Cambios"; btn.disabled = false; }
     }
 
@@ -1540,7 +1570,7 @@
             formData.append('dni', document.getElementById('ejDni').value); formData.append('motivo', detalle ? `${motivoSel}: ${detalle}` : motivoSel);
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
-            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); cargarRosterProfe(); } else throw new Error(data.error || "Error al quitar jugador.");
+            if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al quitar jugador.");
         } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "Confirmar Retiro"; btn.disabled = false; }
     }
 
@@ -1559,7 +1589,7 @@
             formData.append('dni', dni); formData.append('camiseta', camiseta);
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
-            if (data.exito) { btn.innerText = "✓ Listo"; btn.classList.replace('bg-blue-100', 'bg-green-100'); btn.classList.replace('text-blue-700', 'text-green-700'); await cargarRosterProfe(); abrirModalAgregarExistente(); } else { btn.innerText = "+ Sumar"; btn.disabled = false; }
+            if (data.exito) { btn.innerText = "✓ Listo"; btn.classList.replace('bg-blue-100', 'bg-green-100'); btn.classList.replace('text-blue-700', 'text-green-700'); if (estadoGlobal.rol === 'Profesor') await cargarRosterProfe(); else await cargarModuloJugadores(); abrirModalAgregarExistente(); } else { btn.innerText = "+ Sumar"; btn.disabled = false; }
         } catch (e) { btn.innerText = "+ Sumar"; btn.disabled = false; }
     }
 
@@ -2383,7 +2413,7 @@
         }
 
         contenedor.innerHTML = filtrados.map(j => `
-            <div onclick="abrirFichaJugadorModal('${j.dni}', false)" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative cursor-pointer hover:shadow-md active:scale-95 transition">
+            <div onclick="abrirFichaJugadorModal('${j.dni}', true)" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden relative cursor-pointer hover:shadow-md active:scale-95 transition">
                 <span class="absolute top-0 right-0 bg-blue-600 text-white font-black px-2 py-1 text-xs rounded-bl-xl z-10">${j.camiseta}</span>
                 <span class="absolute top-2 left-2 z-10 shadow-sm rounded-full">${badgeSemaforoHtml(j.semaforoDocs)}</span>
                 <img src="${j.fotoUrl}" class="w-full h-32 object-cover bg-slate-100">
@@ -2854,6 +2884,10 @@
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Nombres</label><input type="text" id="ndtNombres" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Apellidos</label><input type="text" id="ndtApellidos" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Teléfono (WhatsApp)</label><input type="number" id="ndtTelefono" placeholder="999888777" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Deportes que Entrena</label>
+                    <div id="ndtContenedorDeportes" class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
+                </div>
             </div>
             <button id="btnGuardarNuevoDTBackend" onclick="guardarNuevoDTBackend()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl mt-4 hover:bg-blue-700 transition">Registrar Entrenador</button>
         </div>
@@ -3076,6 +3110,16 @@
                 <button onclick="abrirModuloCoordinador('moduloEncuentros')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">📋</span><span class="text-xs font-bold text-slate-700">Encuentros</span></button>
                 <button onclick="abrirModuloCoordinador('moduloAsistencia')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">✅</span><span class="text-xs font-bold text-slate-700">Asistencia</span></button>
                 <button onclick="abrirModuloCoordinador('moduloDT')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">⚙️</span><span class="text-xs font-bold text-slate-700">Cambiar DT</span></button>
+                <button onclick="abrirModalConfigDocsEquipo()" class="col-span-2 bg-white border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm hover:bg-indigo-50/40 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🚦</span>
+                        <div class="text-left">
+                            <span class="text-xs font-black text-slate-800 block">Editar Documentos Obligatorios</span>
+                            <span class="text-[10px] text-slate-500 font-bold">Modificar requisitos marcados para esta selección</span>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-indigo-600">Editar →</span>
+                </button>
             </div>
         </div>
     </div>
@@ -3123,6 +3167,10 @@
             <button onclick="cerrarModuloCoordinador('moduloJugadores')" class="text-slate-300 font-bold hover:text-white">✕ Cerrar</button>
         </div>
         <div class="p-4">
+            <div class="grid grid-cols-2 gap-2 mb-2.5">
+                <button onclick="abrirModalNuevoJugador()" class="bg-blue-600 text-white text-xs font-bold py-3 px-3 rounded-xl shadow hover:bg-blue-700 transition flex items-center justify-center gap-1"><span>➕</span> Nuevo Jugador</button>
+                <button onclick="abrirModalAgregarExistente()" class="bg-white text-blue-700 border border-blue-200 text-xs font-bold py-3 px-3 rounded-xl shadow-sm hover:bg-blue-50 transition flex items-center justify-center gap-1"><span>📥</span> Traer de la Base</button>
+            </div>
             <div class="bg-white border border-slate-200 rounded-xl p-2.5 mb-3 flex items-center justify-between gap-2 shadow-sm">
                 <span class="text-[11px] font-bold text-slate-600">🚦 Semáforo de documentación por alumno</span>
                 <button onclick="abrirModalConfigDocsEquipo()" class="bg-indigo-600 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg shrink-0 hover:bg-indigo-700 transition">⚙️ Configurar Requisitos</button>
@@ -3151,7 +3199,10 @@
         </div>
         <div class="p-5 mt-4">
             <div class="flex justify-between items-center mb-2">
-                <label class="block text-[11px] font-bold text-slate-500 uppercase">Nuevo Entrenador (DT)</label>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Nuevo Entrenador (DT)</label>
+                    <span id="lblFiltroDeporteDT" class="text-[10px] font-bold text-indigo-600"></span>
+                </div>
                 <button onclick="abrirModalNuevoDT()" class="bg-blue-100 text-blue-700 text-[10px] font-bold px-3 py-1 rounded-lg hover:bg-blue-200 transition shrink-0 shadow-sm border border-blue-200">+ Registrar DT</button>
             </div>
             <select id="selNuevoDT" class="w-full border-2 border-slate-300 p-3.5 rounded-xl mb-6 bg-slate-50 outline-none focus:border-blue-500 font-bold text-slate-700"></select>
