@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -334,21 +335,30 @@
     // ==========================================
     // 0. FLUJOS DEL SUPERADMIN (DIRECTORIO, EDICIÓN, BRANDING Y COORDINADORES)
     // ==========================================
-    function generarLinkWspCredenciales(nombreColegio, nombreCoord, dniCoord, telCoord, idColegio, rolTxt) {
+
+    function construirUrlWhatsapp_(telefono, mensaje, forzarNumeroDirecto) {
+        const encodedMsg = encodeURIComponent(mensaje || "");
+        const telLimpio = (telefono || "").toString().replace(/\D/g, "");
+        if (forzarNumeroDirecto && telLimpio) {
+            const numFinal = telLimpio.length === 9 ? "51" + telLimpio : telLimpio;
+            return `https://wa.me/${numFinal}?text=${encodedMsg}`;
+        }
+        return `https://wa.me/?text=${encodedMsg}`;
+    }
+
+    function generarLinkWspCredenciales(nombreColegio, nombreCoord, dniCoord, telCoord, idColegio, rolTxt, usarNumeroDirecto) {
         const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(idColegio)}`;
         const rolFinal = rolTxt || "Coordinador Deportivo";
         const msg = `🏆 *BIENVENIDO A LA PLATAFORMA DEPORTIVA ESCOLAR* 🏆\n\nHola *${nombreCoord}*,\nYa se encuentra activo tu acceso para *${nombreColegio}*.\n\n🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniCoord}\n👔 *Rol:* ${rolFinal}\n\nCualquier consulta estamos a su disposición.`;
-        const base = telCoord ? `https://wa.me/${telCoord}` : `https://wa.me/`;
-        return `${base}?text=${encodeURIComponent(msg)}`;
+        return construirUrlWhatsapp_(telCoord, msg, Boolean(usarNumeroDirecto));
     }
 
-    function generarLinkWspDT(nombreDT, dniDT, telDT, nombreEquipo, deporte) {
+    function generarLinkWspDT(nombreDT, dniDT, telDT, nombreEquipo, deporte, usarNumeroDirecto) {
         const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(estadoGlobal.idColegio)}`;
         const meta = META_DEPORTE[deporte] || META_DEPORTE["Fútbol"];
         const lineaEquipo = nombreEquipo ? `${meta.icon} *Equipo asignado (${deporte || 'Fútbol'}):* ${nombreEquipo}\n` : "";
         const msg = `🏆 *ACCESO A LA PLATAFORMA DEPORTIVA* 🏆\n\nHola profe *${nombreDT}*,\nYa se encuentra activo tu acceso como entrenador en *${estadoGlobal.nombreColegio}*.\n\n${lineaEquipo}🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniDT}\n👔 *Rol:* Entrenador (DT)\n\nIngresa con tu DNI para gestionar tu plantel, asistencias y partidos.`;
-        const base = telDT ? `https://wa.me/${telDT}` : `https://wa.me/`;
-        return `${base}?text=${encodeURIComponent(msg)}`;
+        return construirUrlWhatsapp_(telDT, msg, Boolean(usarNumeroDirecto));
     }
 
     function procesarLogoColegio(event, imgPreviewId, modo) {
@@ -409,8 +419,7 @@ ${saludo}
 
 Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt})${montoTxt}${vencTxt}. Agradecemos su pronta atención.`;
         }
-        const base = c.telCoord ? `https://wa.me/${c.telCoord}` : `https://wa.me/`;
-        return `${base}?text=${encodeURIComponent(cuerpo)}`;
+        return construirUrlWhatsapp_(c.telCoord, cuerpo, false);
     }
 
     function toggleCampoDiaCobroSA() {
