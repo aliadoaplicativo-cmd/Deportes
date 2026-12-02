@@ -294,7 +294,8 @@
         btn.disabled = true;
 
         try {
-            const res = await fetch(`${URL_BACKEND}?action=iniciarSesion&dni=${encodeURIComponent(dni)}`);
+            const pinVal = (document.getElementById("pinLogin")?.value || "").trim();
+            const res = await fetch(`${URL_BACKEND}?action=iniciarSesion&dni=${encodeURIComponent(dni)}&pin=${encodeURIComponent(pinVal)}`);
             const data = await res.json();
             if (data.error) throw new Error(data.error);
 
@@ -346,18 +347,38 @@
         return `https://wa.me/?text=${encodedMsg}`;
     }
 
-    function generarLinkWspCredenciales(nombreColegio, nombreCoord, dniCoord, telCoord, idColegio, rolTxt, usarNumeroDirecto) {
+    function generarLinkWspCredenciales(nombreColegio, nombreCoord, dniCoord, telCoord, idColegio, rolTxt, usarNumeroDirecto, pinCoord, esCambioPin) {
         const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(idColegio)}`;
         const rolFinal = rolTxt || "Coordinador Deportivo";
-        const msg = `🏆 *BIENVENIDO A LA PLATAFORMA DEPORTIVA ESCOLAR* 🏆\n\nHola *${nombreCoord}*,\nYa se encuentra activo tu acceso para *${nombreColegio}*.\n\n🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniCoord}\n👔 *Rol:* ${rolFinal}\n\nCualquier consulta estamos a su disposición.`;
+        const lineaPin = pinCoord ? `🔐 *PIN de acceso:* ${pinCoord}\n` : "";
+        const titulo = esCambioPin ? "🔐 *ACTUALIZACIÓN DE PIN DE ACCESO* 🔐" : "🏆 *BIENVENIDO A LA PLATAFORMA DEPORTIVA ESCOLAR* 🏆";
+        const intro = esCambioPin
+            ? `Hola *${nombreCoord}*,\nSe ha actualizado tu PIN de acceso para *${nombreColegio}*. Guárdalo en un lugar seguro:`
+            : `Hola *${nombreCoord}*,\nYa se encuentra activo tu acceso para *${nombreColegio}*. Guarde estos datos:`;
+        const msg = `${titulo}\n\n${intro}\n\n🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniCoord}\n${lineaPin}👔 *Rol:* ${rolFinal}\n\nIngresa con tu DNI y PIN. Cualquier consulta estamos a su disposición.`;
         return construirUrlWhatsapp_(telCoord, msg, Boolean(usarNumeroDirecto));
     }
 
-    function generarLinkWspDT(nombreDT, dniDT, telDT, nombreEquipo, deporte, usarNumeroDirecto) {
+    function generarLinkWspDT(nombreDT, dniDT, telDT, nombreEquipo, deporte, usarNumeroDirecto, pinDT, esCambioPin) {
         const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(estadoGlobal.idColegio)}`;
         const meta = META_DEPORTE[deporte] || META_DEPORTE["Fútbol"];
         const lineaEquipo = nombreEquipo ? `${meta.icon} *Equipo asignado (${deporte || 'Fútbol'}):* ${nombreEquipo}\n` : "";
-        const msg = `🏆 *ACCESO A LA PLATAFORMA DEPORTIVA* 🏆\n\nHola profe *${nombreDT}*,\nYa se encuentra activo tu acceso como entrenador en *${estadoGlobal.nombreColegio}*.\n\n${lineaEquipo}🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniDT}\n👔 *Rol:* Entrenador (DT)\n\nIngresa con tu DNI para gestionar tu plantel, asistencias y partidos.`;
+        const lineaPin = pinDT ? `🔐 *PIN de acceso:* ${pinDT}\n` : "";
+        const titulo = esCambioPin ? "🔐 *ACTUALIZACIÓN DE PIN DE ACCESO* 🔐" : "🏆 *ACCESO A LA PLATAFORMA DEPORTIVA* 🏆";
+        const intro = esCambioPin
+            ? `Hola profe *${nombreDT}*,
+Se ha actualizado tu PIN de acceso en *${estadoGlobal.nombreColegio}*. Guárdalo en un lugar seguro:`
+            : `Hola profe *${nombreDT}*,
+Ya se encuentra activo tu acceso como entrenador en *${estadoGlobal.nombreColegio}*. Guarde estos datos:`;
+        const msg = `${titulo}
+
+${intro}
+
+${lineaEquipo}🌐 *Web de ingreso:* ${urlColegio}
+🔑 *Usuario (DNI):* ${dniDT}
+${lineaPin}👔 *Rol:* Entrenador (DT)
+
+Ingresa con tu DNI y PIN para gestionar tu plantel, asistencias y partidos.`;
         return construirUrlWhatsapp_(telDT, msg, Boolean(usarNumeroDirecto));
     }
 
@@ -855,22 +876,30 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 ? `<span class="bg-indigo-100 text-indigo-800 text-[9px] font-black px-2 py-0.5 rounded-full">COORD. ${(u.deportesAsignados || []).join(' + ').toUpperCase()}</span>`
                 : `<span class="bg-slate-800 text-white text-[9px] font-black px-2 py-0.5 rounded-full">COORD. GENERAL</span>`;
             const rolDesc = esEsp ? `Coordinador de ${(u.deportesAsignados || []).join(', ')}` : "Coordinador General";
-            const wsp = generarLinkWspCredenciales(c.nombre, u.nombre, u.dni, u.telefono, c.idColegio, rolDesc);
+            const wsp = generarLinkWspCredenciales(c.nombre, u.nombre, u.dni, u.telefono, c.idColegio, rolDesc, false, u.pin, false);
             return `
-            <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs">
-                <div class="min-w-0 pr-2">
-                    <div class="flex flex-wrap items-center gap-1 mb-0.5">
-                        <p class="font-bold text-slate-800 truncate">${u.nombre}</p>
-                        ${act ? '' : '<span class="text-red-500 text-[10px] font-bold">(Inactivo)</span>'}
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="flex flex-wrap items-center gap-1 mb-0.5">
+                            <p class="font-bold text-slate-800 truncate">${u.nombre}</p>
+                            ${act ? '' : '<span class="text-red-500 text-[10px] font-bold">(Inactivo)</span>'}
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[10px] text-slate-500 font-mono">DNI: ${u.dni}</span>
+                            <span class="text-[10px] text-indigo-700 font-mono font-bold">PIN: ${u.pin || '—'}</span>
+                            ${rolBadge}
+                        </div>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5">
-                        <span class="text-[10px] text-slate-500 font-mono">DNI: ${u.dni}</span>
-                        ${rolBadge}
+                    <div class="flex gap-1 shrink-0">
+                        <a href="${wsp}" target="_blank" class="bg-[#25D366] text-white font-bold px-2 py-1.5 rounded-lg text-[10px]" title="Enviar acceso y PIN por WhatsApp">💬</a>
+                        <button onclick="toggleEstadoCoordinador('${u.dni}', '${act ? 'Inactivo' : 'Activo'}', '${origen}')" class="${act ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'} font-bold px-2 py-1.5 rounded-lg text-[10px]">${act ? 'Baja' : 'Activar'}</button>
                     </div>
                 </div>
-                <div class="flex gap-1 shrink-0">
-                    <a href="${wsp}" target="_blank" class="bg-[#25D366] text-white font-bold px-2 py-1.5 rounded-lg text-[10px]" title="Enviar acceso por WhatsApp">💬</a>
-                    <button onclick="toggleEstadoCoordinador('${u.dni}', '${act ? 'Inactivo' : 'Activo'}', '${origen}')" class="${act ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-700'} font-bold px-2 py-1.5 rounded-lg text-[10px]">${act ? 'Baja' : 'Activar'}</button>
+                <div class="flex items-center gap-1.5 pt-1 border-t border-slate-200/70">
+                    <input type="number" id="pinCoordInp_${origen}_${u.dni}" placeholder="Nuevo PIN" class="w-24 border border-slate-300 rounded-lg px-2 py-1 text-[10px] font-mono font-bold bg-white">
+                    <button type="button" onclick="cambiarPinCoordinador('${u.dni}', '${origen}', '${c.nombre}', '${u.nombre}', '${u.telefono || ''}', '${c.idColegio}', '${rolDesc}')" class="bg-slate-800 hover:bg-black text-white font-bold px-2 py-1 rounded-lg text-[10px]">Cambiar PIN</button>
+                    <a id="wspPinCoord_${origen}_${u.dni}" href="${generarLinkWspCredenciales(c.nombre, u.nombre, u.dni, u.telefono, c.idColegio, rolDesc, false, u.pin, true)}" target="_blank" class="ml-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-1 rounded-lg text-[10px]">📲 Wsp PIN</a>
                 </div>
             </div>`;
         }).join("");
@@ -924,6 +953,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             formData.append('nombres', nom);
             formData.append('apellidos', document.getElementById('edNewCoordAp').value.trim());
             formData.append('telefono', document.getElementById('edNewCoordTel').value.trim());
+            const pinCg = (document.getElementById('cgNewCoordPin')?.value || '').trim();
+            if (pinCg) formData.append('pin', pinCg);
             formData.append('rol', rol);
             formData.append('deportesAsignados', deps.join(', '));
 
@@ -1085,7 +1116,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         document.getElementById("dashCoordCategoriaEquipo").innerText = sel.categoria;
         document.getElementById("dashCoordNombreDT").innerText = sel.profesor;
         if (sel.dniProfesor) {
-            const linkAccesoDT = generarLinkWspDT(sel.profesor, sel.dniProfesor, sel.telefonoWsp, sel.nombreEquipo, estadoGlobal.deporteActivoCoord);
+            const linkAccesoDT = generarLinkWspDT(sel.profesor, sel.dniProfesor, sel.telefonoWsp, sel.nombreEquipo, estadoGlobal.deporteActivoCoord, false, sel.pinProfesor, false);
             const btnChat = sel.telefonoWsp
                 ? `<a href="https://wa.me/${sel.telefonoWsp}" target="_blank" class="bg-slate-100 text-slate-700 px-2.5 py-2 rounded-lg hover:bg-slate-200 transition text-xs font-bold" title="Abrir chat">💬</a>`
                 : "";
@@ -1130,6 +1161,38 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         }
     }
     function cerrarModalGestionCoordinadores() { document.getElementById('modalGestionCoords').classList.replace('flex', 'hidden'); }
+
+
+    async function cambiarPinCoordinador(dniCoord, origen, nomCol, nomCoord, telCoord, idCol, rolDesc) {
+        const inp = document.getElementById(`pinCoordInp_${origen}_${dniCoord}`);
+        const nuevoPin = (inp?.value || '').trim();
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'actualizarPinUsuario');
+            formData.append('dniUsuario', dniCoord);
+            if (nuevoPin) formData.append('nuevoPin', nuevoPin);
+
+            const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
+            const data = JSON.parse(await res.text());
+            if (!data.exito) throw new Error(data.error || "Error al actualizar PIN.");
+
+            if (inp) inp.value = '';
+            const lnk = document.getElementById(`wspPinCoord_${origen}_${dniCoord}`);
+            if (lnk) {
+                lnk.href = generarLinkWspCredenciales(nomCol, nomCoord, dniCoord, telCoord, idCol, rolDesc, false, data.pin, true);
+            }
+            mostrarAlerta(data.mensaje || "PIN actualizado.");
+            if (origen === 'SA') {
+                const idC = document.getElementById('edColId')?.value || idCol;
+                await cargarMenuSuperAdmin();
+                abrirModalEditarColegio(idC);
+            } else {
+                await abrirModalGestionCoordinadores();
+            }
+        } catch (e) {
+            mostrarAlerta(e.message);
+        }
+    }
 
     async function guardarCoordinadorDesdeGeneral() {
         const dni = document.getElementById('cgNewCoordDni').value.trim();
@@ -1231,7 +1294,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     }
 
     function abrirModalNuevoDT() {
-        ['ndtDni', 'ndtNombres', 'ndtApellidos', 'ndtTelefono'].forEach(id => document.getElementById(id).value = "");
+        ['ndtDni', 'ndtNombres', 'ndtApellidos', 'ndtTelefono', 'ndtPin'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = "";
+        });
         const depsDisp = (estadoGlobal.deportesHabilitados && estadoGlobal.deportesHabilitados.length > 0)
             ? estadoGlobal.deportesHabilitados
             : CATALOGO_DEPORTES;
@@ -1262,6 +1328,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             const formData = new URLSearchParams();
             formData.append('action', 'registrarNuevoProfesor'); formData.append('dni', dni); formData.append('nombres', nom);
             formData.append('apellidos', ap); formData.append('telefono', tel); formData.append('idColegio', estadoGlobal.idColegio);
+            const pinInp = (document.getElementById('ndtPin')?.value || '').trim();
+            if (pinInp) formData.append('pin', pinInp);
             formData.append('deportesAsignados', depsSel.join(', '));
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
@@ -1269,11 +1337,12 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 const eqActual = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado);
                 const nomDT = data.nombre || `${nom} ${ap}`.trim();
                 const dniDT = data.dni || dni;
+                const pinDT = data.pin || pinInp || '';
                 const telDT = data.telefono || '';
                 const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(estadoGlobal.idColegio)}`;
-                const linkWsp = generarLinkWspDT(nomDT, dniDT, telDT, eqActual ? eqActual.nombreEquipo : '', eqActual ? eqActual.deporte : '');
+                const linkWsp = generarLinkWspDT(nomDT, dniDT, telDT, eqActual ? eqActual.nombreEquipo : '', eqActual ? eqActual.deporte : '', false, pinDT, false);
 
-                document.getElementById('ndtExitoResumen').innerHTML = `Entrenador: <b>${nomDT}</b><br>Usuario (DNI): <b>${dniDT}</b>`;
+                document.getElementById('ndtExitoResumen').innerHTML = `Entrenador: <b>${nomDT}</b><br>Usuario (DNI): <b>${dniDT}</b>${pinDT ? `<br>PIN de acceso: <b>${pinDT}</b>` : ''}`;
                 document.getElementById('ndtExitoLinkInput').value = urlColegio;
                 document.getElementById('ndtExitoBtnWsp').href = linkWsp;
 
@@ -1282,6 +1351,61 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 cargarModuloDT();
             } else throw new Error(data.error || "Error al registrar DT.");
         } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "Registrar Entrenador"; btn.disabled = false; }
+    }
+
+
+    function sincronizarPanelPinDT_() {
+        const dniSel = document.getElementById("selNuevoDT")?.value || "";
+        const eq = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado) || {};
+        const prof = profesoresColegio.find(p => String(p.dni).trim() === String(dniSel).trim())
+            || profesoresColegio.find(p => String(p.dni).trim() === String(eq.dniProfesor || '').trim());
+
+        const dniFinal = dniSel || eq.dniProfesor || '';
+        const nombreFinal = prof ? prof.nombre : (eq.profesor || 'Entrenador');
+        const telFinal = prof ? (prof.telefono || '') : (eq.telefonoWsp || '');
+        const pinFinal = prof ? (prof.pin || '') : (eq.pinProfesor || '');
+
+        const lblPin = document.getElementById("lblPinActualDT");
+        if (lblPin) lblPin.innerText = pinFinal ? `PIN: ${pinFinal}` : "PIN: Sin asignar";
+
+        const btnWsp = document.getElementById("btnWspReenviarPinDT");
+        if (btnWsp) {
+            btnWsp.href = generarLinkWspDT(nombreFinal, dniFinal, telFinal, eq.nombreEquipo || '', eq.deporte || estadoGlobal.deporteActivoCoord || 'Fútbol', false, pinFinal, true);
+        }
+    }
+
+    async function cambiarPinDTActual() {
+        const dniSel = document.getElementById("selNuevoDT")?.value || "";
+        const eq = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado) || {};
+        const dniFinal = dniSel || eq.dniProfesor || '';
+        if (!dniFinal) return mostrarAlerta("Seleccione o asigne primero un entrenador.");
+
+        const nuevoPinVal = (document.getElementById("inpNuevoPinDT")?.value || "").trim();
+        const btn = document.getElementById("btnActualizarPinDT");
+        if (btn) { btn.innerText = "..."; btn.disabled = true; }
+        try {
+            const formData = new URLSearchParams();
+            formData.append("action", "actualizarPinProfesor");
+            formData.append("dniProfesor", dniFinal);
+            if (nuevoPinVal) formData.append("nuevoPin", nuevoPinVal);
+
+            const res = await fetch(URL_BACKEND, { method: "POST", body: formData });
+            const data = JSON.parse(await res.text());
+            if (!data.exito) throw new Error(data.error || "Error al actualizar PIN.");
+
+            const prof = profesoresColegio.find(p => String(p.dni).trim() === String(dniFinal).trim());
+            if (prof) prof.pin = data.pin;
+            if (String(eq.dniProfesor).trim() === String(dniFinal).trim()) {
+                eq.pinProfesor = data.pin;
+            }
+            if (document.getElementById("inpNuevoPinDT")) document.getElementById("inpNuevoPinDT").value = "";
+            sincronizarPanelPinDT_();
+            mostrarAlerta(data.mensaje || "PIN actualizado.");
+        } catch (e) {
+            mostrarAlerta(e.message);
+        } finally {
+            if (btn) { btn.innerText = "Actualizar PIN"; btn.disabled = false; }
+        }
     }
 
     async function cargarModuloDT() {
@@ -1294,7 +1418,9 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             const res = await fetch(`${URL_BACKEND}?action=obtenerProfesores&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}${depActivo ? `&deporte=${encodeURIComponent(depActivo)}` : ''}`);
             const data = await res.json();
             profesoresColegio = data.profesores || [];
-            sel.innerHTML = "<option value=''>Seleccione un Profesor...</option>" + profesoresColegio.map(p => `<option value="${p.dni}">${p.nombre}</option>`).join("");
+            const eqAct = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado) || {};
+            sel.innerHTML = "<option value=''>Seleccione un Profesor...</option>" + profesoresColegio.map(p => `<option value="${p.dni}" ${String(p.dni).trim() === String(eqAct.dniProfesor || '').trim() ? 'selected' : ''}>${p.nombre}</option>`).join("");
+            sincronizarPanelPinDT_();
         } catch (e) { sel.innerHTML = "<option value=''>Error al cargar</option>"; }
     }
 
@@ -1614,6 +1740,9 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 const reingTag = (Number(j.reingresosTotal) || 0) > 0
                     ? `<span class="text-[9px] font-black text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded ml-1">🔄${j.reingresosTotal}</span>`
                     : "";
+                const tardTag = (Number(j.llegadasTarde) || 0) > 0
+                    ? `<span class="text-[9px] font-black text-orange-800 bg-orange-100 px-1.5 py-0.5 rounded ml-1" title="Llegó tarde">⏰${j.llegadasTarde}</span>`
+                    : "";
                 const bajaTag = (j.estadoRoster && j.estadoRoster !== 'Activo')
                     ? `<span class="text-[9px] font-bold text-red-600 bg-red-50 px-1.5 py-0.5 rounded ml-1">Baja</span>`
                     : "";
@@ -1626,7 +1755,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                                 <button type="button" onclick="abrirDetalleTiempoJugadorDashboard('${contenedorID}', '${j.dni}')" class="font-bold text-slate-800 hover:text-indigo-700 underline decoration-dotted truncate max-w-[105px] leading-tight text-left block text-xs">#${j.camiseta} ${j.nombre}</button>
                                 <div class="flex flex-wrap items-center gap-0.5 mt-0.5">
                                     ${j.posicion ? `<span class="text-[9px] font-bold text-slate-400 uppercase">${j.posicion}</span>` : '<span class="text-[9px] text-slate-300">Sin pos.</span>'}
-                                    ${reingTag}${bajaTag}
+                                    ${reingTag}${tardTag}${bajaTag}
                                 </div>
                             </div>
                         </div>
@@ -2034,8 +2163,11 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 badgeEstado = '<span class="bg-amber-100 text-amber-800 px-2 py-1 rounded text-[10px] font-black animate-pulse">⏳ PENDIENTE APROBACIÓN</span>';
                 marcadorHtml = `<div class="mt-2 inline-block bg-amber-50 border border-amber-200 text-amber-900 font-black text-xs px-2.5 py-1 rounded-lg">Reportado: ${e.golesPropio ?? 0} - ${e.golesRival ?? 0}${sufijoMarcador}</div>${parcialesTxt}`;
             } else if (e.estado === 'Cerrado/Aprobado') {
-                bordeCard = "border-blue-200/80 opacity-95";
-                badgeEstado = '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold">✅ APROBADO</span>';
+                const esWO = typeof e.incidencias === 'string' && e.incidencias.indexOf('[W.O.') === 0;
+                bordeCard = esWO ? "border-purple-300 ring-1 ring-purple-100" : "border-blue-200/80 opacity-95";
+                badgeEstado = esWO
+                    ? '<span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-[10px] font-black">🏴 W.O. • APROBADO</span>'
+                    : '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold">✅ APROBADO</span>';
                 marcadorHtml = `<div class="mt-2 inline-block bg-slate-800 text-white font-black text-xs px-3 py-1 rounded-lg">Final: ${e.golesPropio ?? 0} - ${e.golesRival ?? 0}${sufijoMarcador}</div>${parcialesTxt}`;
             }
             return `<div onclick="abrirDetalleEncuentro('${e.idEncuentro}')" class="bg-white rounded-xl shadow-sm border ${bordeCard} p-4 relative mb-3 cursor-pointer hover:shadow-md active:scale-[0.99] transition"><div class="flex justify-between items-start gap-2 mb-1"><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">vs Rival</p>${badgeEstado}</div><h3 class="font-black text-xl text-slate-800 uppercase leading-tight mb-2">${e.rival}</h3><div class="flex items-center text-xs font-bold text-slate-600 mb-1"><span class="mr-2 text-sm">📅</span> ${formatDate(e.fechaPartido)}</div><div class="flex items-center text-xs text-slate-500"><span class="mr-2 text-sm">🏟️</span> ${e.lugar}</div>${marcadorHtml}<p class="text-[10px] text-blue-600 font-bold mt-2 text-right">Tocar para ver detalle →</p></div>`;
@@ -2086,7 +2218,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             const esHandball = (d.deporte === 'Handball');
             eventosEditables = (d.eventos || []).map(ev => ({ minuto: ev.minuto, tipo: ev.tipo, dni: ev.dni.toString().trim(), valor: ev.valor || 1 }));
             const formatDate = (dateStr) => new Date(dateStr).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-            const esDT = estadoGlobal.rol === 'Profesor', puedeEditarDT = esDT && d.estado === 'Pendiente Aprobación';
+            const esDT = estadoGlobal.rol === 'Profesor', puedeEditarDT = esDT && (d.estado === 'Pendiente Aprobación' || d.estado === 'Cerrado/Aprobado');
 
             const lblPropio = esVoley ? 'Nuestros Sets' : (esBasquet ? 'Nuestros Puntos' : 'Nuestros Goles');
             const lblRival = esVoley ? 'Sets Rival' : (esBasquet ? 'Puntos Rival' : 'Goles Rival');
@@ -2105,32 +2237,79 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                         : `<input type="hidden" id="aprParciales" value="">`);
                 bloqueEstado = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2"><p class="text-xs font-black text-amber-800">⏳ Pendiente de Aprobación del DT</p><p class="text-[11px] text-amber-900">Registrado por: <b>${d.padreRegistrador || 'No indicado'}</b></p>${esDT ? `<div class="grid grid-cols-2 gap-2 pt-2"><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblPropio}</label><input type="number" id="aprGolesPropio" value="${d.golesPropio}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblRival}</label><input type="number" id="aprGolesRival" value="${d.golesRival}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div></div>${inpParciales}<div><label class="block text-[9px] font-bold text-amber-800 uppercase">Incidencias / Observaciones</label><textarea id="aprIncidencias" rows="2" class="w-full border border-amber-300 rounded-lg p-2 text-xs bg-white">${d.incidencias || ''}</textarea></div><button id="btnAprobarPartido" onclick="aprobarEncuentro('${d.idEncuentro}')" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-xl text-xs shadow transition">✅ Aprobar Partido Oficialmente</button>` : `<p class="text-lg font-black text-slate-800 text-center">Marcador: ${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}`}</div>`;
             } else {
-                bloqueEstado = `<div class="bg-slate-900 text-white rounded-xl p-4 text-center"><span class="text-[10px] font-bold uppercase text-blue-300">✅ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}${d.padreRegistrador ? `<p class="text-[10px] text-slate-400 mt-1">Mesa de Control: ${d.padreRegistrador}</p>` : ''}</div>`;
+                const wspAprob = construirLinkWhatsappResumenEncuentro_(d, d.golesPropio, d.golesRival, d.incidencias, d.parciales, d.eventos);
+                const btnGuardarCorr = esDT
+                    ? `<div class="pt-1 space-y-2 text-left"><label class="block text-[9px] font-bold text-slate-300 uppercase">Observaciones / Corrección</label><textarea id="corrIncidencias" rows="2" class="w-full border border-slate-700 rounded-lg p-1.5 text-xs bg-slate-800 text-white">${d.incidencias || ''}</textarea><button type="button" id="btnGuardarCorreccionDT" onclick="guardarCorreccionEncuentroAprobado('${d.idEncuentro}')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow transition">💾 Guardar Corrección de Eventos</button></div>`
+                    : "";
+                bloqueEstado = `<div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-2.5"><span class="text-[10px] font-bold uppercase text-blue-300">✅ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}${d.padreRegistrador ? `<p class="text-[10px] text-slate-400 mt-1">Mesa de Control: ${d.padreRegistrador}</p>` : ''}<a id="lnkWspResumenAprobado" href="${wspAprob.url}" target="_blank" class="inline-flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-green-600 text-white font-black py-2 px-4 rounded-xl text-[11px] shadow transition mt-1">📲 Enviar Resumen por WhatsApp</a>${btnGuardarCorr}</div>`;
             }
 
             const bloqueIncidencias = (d.estado === 'Cerrado/Aprobado' && d.incidencias) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs"><p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Incidencias</p><p class="text-slate-700">${d.incidencias}</p></div>` : '';
             const titulares = (d.convocados || []).filter(c => c.rol === 'Titular'), banca = (d.convocados || []).filter(c => c.rol !== 'Titular');
-            const chipJug = (c, color) => `<span class="inline-block ${color} text-[10px] font-bold px-2 py-1 rounded-lg mr-1 mb-1">#${c.camiseta} ${c.nombre}</span>`;
+            const mostrarTiempoChip = (d.estado === 'Cerrado/Aprobado' || (Number(c.tiempoJugado) || 0) > 0);
+            const chipJug = (c, color) => {
+                const tVal = Number(c.tiempoJugado) || 0;
+                const suf = c.unidadTiempo === 'sets' ? 's' : "'";
+                const badgeMin = mostrarTiempoChip ? ` <span class="ml-1 bg-black/10 px-1.5 py-0.2 rounded font-mono font-black">${tVal}${suf}</span>` : "";
+                return `<span class="inline-flex items-center ${color} text-[10px] font-bold px-2 py-1 rounded-lg mr-1 mb-1">#${c.camiseta} ${c.nombre}${badgeMin}</span>`;
+            };
 
             let seccionCronologia = "";
             if (puedeEditarDT) {
                 const optsJug = (d.convocados || []).map(c => `<option value="${c.dni}">#${c.camiseta} ${c.nombre}</option>`).join("");
                 const optsTiposHtml = esVoley
-                    ? `<option value="Punto">🏐 Punto</option><option value="Ace">🎯 Ace (Saque)</option><option value="Bloqueo">🧱 Bloqueo</option><option value="Recepcion">🛡️ Recepción</option><option value="Error">❌ Error</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option>`
+                    ? `<option value="Punto">🏐 Punto</option><option value="Ace">🎯 Ace (Saque)</option><option value="Bloqueo">🧱 Bloqueo</option><option value="Recepcion">🛡️ Recepción</option><option value="Error">❌ Error</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`
                     : (esBasquet
-                        ? `<option value="Punto_2">🏀 Canasta 2 pts</option><option value="Punto_3">🎯 Triple 3 pts</option><option value="Punto_1">🆓 Tiro Libre 1 pt</option><option value="Asistencia">👟 Asistencia</option><option value="Rebote">📥 Rebote</option><option value="Robo">👐 Robo</option><option value="Tapon">🚫 Tapón</option><option value="Falta">⚠️ Falta</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option>`
+                        ? `<option value="Punto_2">🏀 Canasta 2 pts</option><option value="Punto_3">🎯 Triple 3 pts</option><option value="Punto_1">🆓 Tiro Libre 1 pt</option><option value="Asistencia">👟 Asistencia</option><option value="Rebote">📥 Rebote</option><option value="Robo">👐 Robo</option><option value="Tapon">🚫 Tapón</option><option value="Falta">⚠️ Falta</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`
                         : (esHandball
-                            ? `<option value="Gol">🤾 Gol</option><option value="Asistencia">👟 Asist.</option><option value="Atajada">🧤 Atajada</option><option value="Exclusion_2m">⏱️ Exclusión 2'</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Azul">🟦 Azul</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option>`
-                            : `<option value="Gol">⚽ Gol</option><option value="Asistencia">👟 Asist.</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option>`));
+                            ? `<option value="Gol">🤾 Gol</option><option value="Asistencia">👟 Asist.</option><option value="Atajada">🧤 Atajada</option><option value="Exclusion_2m">⏱️ Exclusión 2'</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Azul">🟦 Azul</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`
+                            : `<option value="Gol">⚽ Gol</option><option value="Asistencia">👟 Asist.</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`));
                 const defMin = esVoley ? "S1 1-0" : (esBasquet ? "1C 1'" : "1T 1'");
                 seccionCronologia = `<div><p class="text-[10px] font-black text-amber-700 uppercase tracking-wider mb-1">✏️ Revisar / Corregir Eventos (Antes de aprobar)</p><div id="listaEventosEditables" class="bg-white border border-slate-200 rounded-xl p-2 space-y-2 mb-2"></div><div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5"><p class="text-[10px] font-bold text-slate-500 uppercase">+ Agregar evento faltante</p><div class="grid grid-cols-3 gap-1.5"><input type="text" id="nuevoEvMin" placeholder="${defMin}" value="${defMin}" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white"><select id="nuevoEvTipo" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white">${optsTiposHtml}</select><select id="nuevoEvDni" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white">${optsJug}</select></div><button onclick="agregarEventoDT()" class="w-full bg-slate-800 text-white text-[11px] font-bold py-1.5 rounded-lg hover:bg-slate-900 transition">+ Añadir a la lista</button></div></div>`;
             } else {
-                const iconos = { "Gol": "⚽", "Asistencia": "👟", "Amarilla": "🟨", "Roja": "🟥", "Sale": "⬇️", "Entra": "⬆️", "Punto": "🏐", "Ace": "🎯", "Bloqueo": "🧱", "Recepcion": "🛡️", "Error": "❌", "Punto_1": "🆓", "Punto_2": "🏀", "Punto_3": "🎯", "Rebote": "📥", "Robo": "👐", "Tapon": "🚫", "Falta": "⚠️", "Exclusion_2m": "⏱️", "Atajada": "🧤", "Azul": "🟦" };
+                const iconos = { "Gol": "⚽", "Asistencia": "👟", "Amarilla": "🟨", "Roja": "🟥", "Sale": "⬇️", "Entra": "⬆️", "Tardanza": "⏰", "Punto": "🏐", "Ace": "🎯", "Bloqueo": "🧱", "Recepcion": "🛡️", "Error": "❌", "Punto_1": "🆓", "Punto_2": "🏀", "Punto_3": "🎯", "Rebote": "📥", "Robo": "👐", "Tapon": "🚫", "Falta": "⚠️", "Exclusion_2m": "⏱️", "Atajada": "🧤", "Azul": "🟦" };
                 const htmlEventos = d.eventos && d.eventos.length > 0 ? d.eventos.map(ev => `<div class="flex items-center gap-2 text-xs py-1.5 border-b border-slate-100"><span class="bg-slate-100 text-slate-600 font-mono text-[10px] font-bold px-2 py-0.5 rounded">${ev.minuto}</span><span>${iconos[ev.tipo] || '•'}</span><span class="font-bold text-slate-800">${ev.tipo}</span><span class="text-slate-500">— #${ev.camiseta} ${ev.jugador}</span></div>`).join("") : "<p class='text-xs text-slate-400 py-2'>Sin eventos registrados.</p>";
                 seccionCronologia = `<div><p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">🕒 Cronología de Eventos</p><div class="bg-white border border-slate-200 rounded-xl px-3 py-1">${htmlEventos}</div></div>`;
             }
 
-            body.innerHTML = `<div class="space-y-4"><div><div class="mb-1">${badgeDeporteHtml(d.deporte || 'Fútbol')}</div><p class="text-[10px] font-bold text-indigo-600 uppercase">${d.campeonato}</p><h4 class="text-xl font-black text-slate-800 uppercase">vs ${d.rival}</h4><p class="text-xs text-slate-500 font-bold">📅 ${formatDate(d.fechaPartido)} • 🏟️ ${d.lugar}</p></div>${bloqueEstado}${bloqueIncidencias}${seccionCronologia}<div><p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">👥 Plantel Convocado</p>${titulares.length > 0 ? `<div class="mb-2"><p class="text-[10px] font-bold text-green-700 mb-1">Titulares:</p>${titulares.map(c => chipJug(c, 'bg-green-100 text-green-800')).join('')}</div>` : ''}${banca.length > 0 ? `<div><p class="text-[10px] font-bold text-slate-500 mb-1">Banca / Convocados:</p>${banca.map(c => chipJug(c, 'bg-slate-100 text-slate-700')).join('')}</div>` : ''}</div></div>`;
+            const tardanzasEv = (d.eventos || []).filter(ev => ev.tipo === 'Tardanza');
+            const bloqueTardanzas = tardanzasEv.length > 0
+                ? `<div class="bg-orange-50 border border-orange-200 rounded-xl p-3 text-xs space-y-1"><p class="text-[10px] font-black text-orange-800 uppercase tracking-wider">⏰ Registro de Tardanzas (${tardanzasEv.length})</p>` +
+                  tardanzasEv.map(t => `<p class="text-[11px] font-bold text-orange-950">• #${t.camiseta} ${t.jugador} — <span class="font-mono bg-orange-100 px-1.5 py-0.5 rounded">${t.minuto}</span></p>`).join("") +
+                  `</div>`
+                : "";
+
+            const bloqueWalkoverDT = (esDT && d.estado !== 'Cerrado/Aprobado')
+                ? `<div class="bg-purple-50/80 border border-purple-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[10px] font-black text-purple-900 uppercase tracking-wider">🏴 Resultado por Walkover (W.O.)</p>
+                        <button type="button" onclick="document.getElementById('woFormBox').classList.toggle('hidden'); autocompletarMarcadorWalkover_();" class="bg-purple-700 hover:bg-purple-800 text-white text-[10px] font-black px-2.5 py-1 rounded-lg transition">Registrar W.O.</button>
+                    </div>
+                    <div id="woFormBox" class="hidden space-y-2 pt-1">
+                        <div class="grid grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[9px] font-bold text-purple-900 uppercase mb-0.5">Resultado</label>
+                                <select id="woResultadoSel" onchange="autocompletarMarcadorWalkover_()" class="w-full border border-purple-300 rounded-lg p-1.5 text-xs font-bold bg-white">
+                                    <option value="Ganado">Ganado W.O.</option>
+                                    <option value="Perdido">Perdido W.O.</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-purple-900 uppercase mb-0.5">Nuestro</label>
+                                <input type="number" id="woMarcadorPropio" value="3" class="w-full border border-purple-300 rounded-lg p-1.5 text-center font-black text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-[9px] font-bold text-purple-900 uppercase mb-0.5">Rival</label>
+                                <input type="number" id="woMarcadorRival" value="0" class="w-full border border-purple-300 rounded-lg p-1.5 text-center font-black text-sm bg-white">
+                            </div>
+                        </div>
+                        <input type="text" id="woMotivoTxt" placeholder="Motivo (Ej. Rival no se presentó, falta de quórum...)" class="w-full border border-purple-300 rounded-lg p-1.5 text-xs bg-white">
+                        <button type="button" id="btnGuardarWO" onclick="guardarWalkoverEncuentro('${d.idEncuentro}')" class="w-full bg-purple-800 hover:bg-purple-900 text-white font-black py-2.5 rounded-lg text-xs shadow transition">🏴 Confirmar Resultado por W.O.</button>
+                    </div>
+                   </div>`
+                : "";
+
+            body.innerHTML = `<div class="space-y-4"><div><div class="mb-1">${badgeDeporteHtml(d.deporte || 'Fútbol')}</div><p class="text-[10px] font-bold text-indigo-600 uppercase">${d.campeonato}</p><h4 class="text-xl font-black text-slate-800 uppercase">vs ${d.rival}</h4><p class="text-xs text-slate-500 font-bold">📅 ${formatDate(d.fechaPartido)} • 🏟️ ${d.lugar}</p></div>${bloqueEstado}${bloqueWalkoverDT}${bloqueIncidencias}${bloqueTardanzas}${seccionCronologia}<div><p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">👥 Plantel Convocado</p>${titulares.length > 0 ? `<div class="mb-2"><p class="text-[10px] font-bold text-green-700 mb-1">Titulares:</p>${titulares.map(c => chipJug(c, 'bg-green-100 text-green-800')).join('')}</div>` : ''}${banca.length > 0 ? `<div><p class="text-[10px] font-bold text-slate-500 mb-1">Banca / Convocados:</p>${banca.map(c => chipJug(c, 'bg-slate-100 text-slate-700')).join('')}</div>` : ''}</div></div>`;
             if (puedeEditarDT) renderEventosEditablesDT();
         } catch (e) { body.innerHTML = `<p class='text-center text-red-500 text-xs py-8'>Error: ${e.message}</p>`; }
     }
@@ -2142,12 +2321,12 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         const esBasquet = (detalleEncuentroActual.deporte === 'Básquet');
         const esHandball = (detalleEncuentroActual.deporte === 'Handball');
         const tipos = esVoley
-            ? ["Punto", "Ace", "Bloqueo", "Recepcion", "Error", "Entra", "Sale"]
+            ? ["Punto", "Ace", "Bloqueo", "Recepcion", "Error", "Entra", "Sale", "Tardanza"]
             : (esBasquet
-                ? ["Punto_2", "Punto_3", "Punto_1", "Asistencia", "Rebote", "Robo", "Tapon", "Falta", "Entra", "Sale"]
+                ? ["Punto_2", "Punto_3", "Punto_1", "Asistencia", "Rebote", "Robo", "Tapon", "Falta", "Entra", "Sale", "Tardanza"]
                 : (esHandball
-                    ? ["Gol", "Asistencia", "Atajada", "Exclusion_2m", "Amarilla", "Roja", "Azul", "Entra", "Sale"]
-                    : ["Gol", "Asistencia", "Amarilla", "Roja", "Entra", "Sale"]));
+                    ? ["Gol", "Asistencia", "Atajada", "Exclusion_2m", "Amarilla", "Roja", "Azul", "Entra", "Sale", "Tardanza"]
+                    : ["Gol", "Asistencia", "Amarilla", "Roja", "Entra", "Sale", "Tardanza"]));
         const convocados = detalleEncuentroActual.convocados || [];
         cont.innerHTML = eventosEditables.map((ev, idx) => `<div class="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-lg border border-slate-200"><input type="text" value="${ev.minuto}" onchange="actualizarEventoDT(${idx}, 'minuto', this.value)" class="w-16 border border-slate-300 rounded px-1 py-1 text-[10px] font-mono font-bold text-center bg-white"><select onchange="actualizarEventoDT(${idx}, 'tipo', this.value)" class="border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">${tipos.map(t => `<option value="${t}" ${t === ev.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><select onchange="actualizarEventoDT(${idx}, 'dni', this.value)" class="flex-1 min-w-0 border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white truncate">${convocados.map(c => `<option value="${c.dni}" ${c.dni == ev.dni ? 'selected' : ''}>#${c.camiseta} ${c.nombre}</option>`).join('')}</select><button onclick="eliminarEventoDT(${idx})" class="bg-red-100 text-red-600 font-bold text-[10px] px-2 py-1 rounded hover:bg-red-200">✕</button></div>`).join("");
     }
@@ -2184,36 +2363,324 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     function cerrarDetalleEncuentro() { document.getElementById("modalDetalleEncuentro").classList.replace("flex", "hidden"); }
     function copiarTextoInput(idInput) { const inp = document.getElementById(idInput); inp.select(); document.execCommand("copy"); mostrarAlerta("Enlace copiado al portapapeles."); }
 
+
+    function autocompletarMarcadorWalkover_() {
+        const resWO = document.getElementById('woResultadoSel')?.value || 'Ganado';
+        const dep = detalleEncuentroActual?.deporte || 'Fútbol';
+        const esGan = resWO === 'Ganado';
+        let gp = esGan ? 3 : 0;
+        let gr = esGan ? 0 : 3;
+        if (dep === 'Vóley' || dep === 'Vóley Playa') {
+            gp = esGan ? 2 : 0;
+            gr = esGan ? 0 : 2;
+        } else if (dep === 'Básquet') {
+            gp = esGan ? 20 : 0;
+            gr = esGan ? 0 : 20;
+        }
+        const iGp = document.getElementById('woMarcadorPropio');
+        const iGr = document.getElementById('woMarcadorRival');
+        if (iGp) iGp.value = gp;
+        if (iGr) iGr.value = gr;
+    }
+
+    async function guardarWalkoverEncuentro(idEncuentro) {
+        const resWO = document.getElementById('woResultadoSel')?.value || 'Ganado';
+        const gp = document.getElementById('woMarcadorPropio')?.value ?? '';
+        const gr = document.getElementById('woMarcadorRival')?.value ?? '';
+        const motivo = (document.getElementById('woMotivoTxt')?.value || '').trim();
+        const btn = document.getElementById('btnGuardarWO');
+        if (btn) { btn.innerText = "Guardando W.O..."; btn.disabled = true; }
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'registrarWalkoverDT');
+            formData.append('idEncuentro', idEncuentro);
+            formData.append('resultadoWO', resWO);
+            formData.append('golesPropio', gp);
+            formData.append('golesRival', gr);
+            formData.append('motivoWO', motivo);
+            const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
+            const data = JSON.parse(await res.text());
+            if (!data.exito) throw new Error(data.error || "Error al registrar W.O.");
+            mostrarAlerta(data.mensaje);
+            cerrarDetalleEncuentro();
+            cargarModuloEncuentros(contenedorEncuentrosActual);
+        } catch (e) {
+            mostrarAlerta(e.message);
+            if (btn) { btn.innerText = "🏴 Confirmar Resultado por W.O."; btn.disabled = false; }
+        }
+    }
+
+    function construirLinkWhatsappResumenEncuentro_(detalle, gpFinal, grFinal, incFinal, parcFinal, eventosLista) {
+        const d = detalle || {};
+        const dep = d.deporte || "Fútbol";
+        const meta = META_DEPORTE[dep] || META_DEPORTE["Fútbol"];
+        const esVoley = (dep === "Vóley" || dep === "Vóley Playa");
+        const esBasquet = (dep === "Básquet");
+        const sufMarc = esVoley ? " sets" : (esBasquet ? " pts" : "");
+
+        const nGp = Number(gpFinal) || 0;
+        const nGr = Number(grFinal) || 0;
+        let resultadoTxt = "Empate";
+        if (nGp > nGr) resultadoTxt = "¡Victoria!";
+        else if (nGp < nGr) resultadoTxt = "Derrota";
+
+        const eqActivo = getEquipoActivoProfesor();
+        const nomEquipo = eqActivo.nombreEquipo || estadoGlobal.nombreColegio || "Nuestro Equipo";
+        const fd = d.fechaPartido
+            ? new Date(d.fechaPartido).toLocaleString("es-PE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+            : "";
+
+        const conv = d.convocados || [];
+        const buscarNombreJug = (dni) => {
+            const found = conv.find(c => String(c.dni).trim() === String(dni).trim());
+            return found ? `#${found.camiseta} ${found.nombre}` : `Jugador ${dni}`;
+        };
+
+        const evs = Array.isArray(eventosLista) ? eventosLista : (d.eventos || []);
+        const destLineas = [];
+        const tardLineas = [];
+
+        evs.forEach(ev => {
+            const tipo = ev.tipo;
+            const jugLabel = ev.jugador ? `#${ev.camiseta || '-'} ${ev.jugador}` : buscarNombreJug(ev.dni);
+            const minTxt = ev.minuto ? ` (${ev.minuto})` : "";
+            if (tipo === "Tardanza") {
+                tardLineas.push(`• ${jugLabel}${minTxt}`);
+            } else if (["Gol", "Punto", "Punto_1", "Punto_2", "Punto_3", "Ace", "Bloqueo", "Amarilla", "Roja", "Azul", "Exclusion_2m"].includes(tipo)) {
+                const etiq = tipo === "Punto_2" ? "Canasta 2 pts"
+                    : (tipo === "Punto_3" ? "Triple 3 pts"
+                    : (tipo === "Punto_1" ? "Tiro libre 1 pt"
+                    : (tipo === "Exclusion_2m" ? "Exclusión 2'" : tipo)));
+                destLineas.push(`• ${etiq}: ${jugLabel}${minTxt}`);
+            }
+        });
+
+        const tiempoLineas = conv.map(c => {
+            const tVal = Number(c.tiempoJugado) || 0;
+            const suf = c.unidadTiempo === "sets" ? " set(s)" : "'";
+            const rolTag = c.rol === "Titular" ? " [Titular]" : "";
+            return `• #${c.camiseta} ${c.nombre}${rolTag}: *${tVal}${suf}*`;
+        });
+
+        let msg = `${meta.icon} *RESUMEN OFICIAL DEL ENCUENTRO (${dep.toUpperCase()})* ${meta.icon}\n\n`;
+        msg += `🏫 *Selección:* ${nomEquipo}\n`;
+        if (d.campeonato) msg += `🏆 *Torneo:* ${d.campeonato}\n`;
+        msg += `⚔️ *Rival:* vs ${d.rival || "Rival"}\n`;
+        if (fd) msg += `📅 *Fecha:* ${fd}\n`;
+        msg += `📊 *Resultado:* ${resultadoTxt} — *${nGp} - ${nGr}${sufMarc}*\n`;
+        if (parcFinal) msg += `📋 *Parciales:* ${parcFinal}\n`;
+
+        if (tiempoLineas.length > 0) {
+            const tituloTiempo = esVoley ? "🏐 *Sets jugados por convocado:*" : "⏱️ *Minutos jugados por convocado:*";
+            msg += `\n${tituloTiempo}\n${tiempoLineas.join("\n")}\n`;
+        }
+
+        if (destLineas.length > 0) {
+            msg += `\n*Incidencias / Jugadas destacadas:*\n${destLineas.join("\n")}\n`;
+        }
+        if (tardLineas.length > 0) {
+            msg += `\n⏰ *Llegadas tarde:*\n${tardLineas.join("\n")}\n`;
+        }
+        if (incFinal) {
+            msg += `\n📝 *Observaciones:* ${incFinal}\n`;
+        }
+        msg += `\n¡Gracias padres y familias por el apoyo!`;
+
+        return {
+            mensaje: msg,
+            url: `https://wa.me/?text=${encodeURIComponent(msg)}`
+        };
+    }
+
+
+    async function guardarCorreccionEncuentroAprobado(idEncuentro) {
+        const btn = document.getElementById("btnGuardarCorreccionDT");
+        if (btn) { btn.innerText = "Guardando..."; btn.disabled = true; }
+        try {
+            const d = detalleEncuentroActual || {};
+            const incVal = document.getElementById("corrIncidencias") ? document.getElementById("corrIncidencias").value.trim() : (d.incidencias || "");
+            const formData = new URLSearchParams();
+            formData.append("action", "guardarCorreccionEventosDT");
+            formData.append("idEncuentro", idEncuentro);
+            formData.append("golesPropio", d.golesPropio ?? 0);
+            formData.append("golesRival", d.golesRival ?? 0);
+            formData.append("incidencias", incVal);
+            formData.append("parciales", d.parciales || "");
+            formData.append("eventos", JSON.stringify(eventosEditables));
+
+            const res = await fetch(URL_BACKEND, { method: "POST", body: formData });
+            const data = JSON.parse(await res.text());
+            if (!data.exito) throw new Error(data.error || "Error al guardar corrección.");
+
+            cargarModuloEncuentros(contenedorEncuentrosActual);
+            await abrirDetalleEncuentro(idEncuentro);
+            mostrarAlerta(data.mensaje || "Corrección guardada.");
+        } catch (e) {
+            mostrarAlerta(e.message);
+            if (btn) { btn.innerText = "💾 Guardar Corrección de Eventos"; btn.disabled = false; }
+        }
+    }
+
     async function aprobarEncuentro(idEncuentro) {
         const btn = document.getElementById("btnAprobarPartido"); btn.innerText = "Aprobando..."; btn.disabled = true;
         try {
+            const gpVal = document.getElementById("aprGolesPropio").value;
+            const grVal = document.getElementById("aprGolesRival").value;
+            const incVal = document.getElementById("aprIncidencias").value.trim();
+            const inpParc = document.getElementById("aprParciales");
+            const parcVal = inpParc ? inpParc.value.trim() : "";
+
             const formData = new URLSearchParams();
             formData.append("action", "aprobarEncuentroDT"); formData.append("idEncuentro", idEncuentro);
-            formData.append("golesPropio", document.getElementById("aprGolesPropio").value);
-            formData.append("golesRival", document.getElementById("aprGolesRival").value);
-            formData.append("incidencias", document.getElementById("aprIncidencias").value.trim());
-            const inpParc = document.getElementById("aprParciales");
-            if (inpParc) formData.append("parciales", inpParc.value.trim());
+            formData.append("golesPropio", gpVal);
+            formData.append("golesRival", grVal);
+            formData.append("incidencias", incVal);
+            if (inpParc) formData.append("parciales", parcVal);
             formData.append("eventos", JSON.stringify(eventosEditables));
             const res = await fetch(URL_BACKEND, { method: "POST", body: formData });
             const data = JSON.parse(await res.text());
             if (!data.exito) throw new Error(data.error || "Error al aprobar.");
-            mostrarAlerta(data.mensaje); cerrarDetalleEncuentro(); cargarModuloEncuentros(contenedorEncuentrosActual);
+
+            cargarModuloEncuentros(contenedorEncuentrosActual);
+
+            const wspData = construirLinkWhatsappResumenEncuentro_(detalleEncuentroActual, gpVal, grVal, incVal, parcVal, eventosEditables);
+            const body = document.getElementById("bodyDetalleEncuentro");
+            if (body) {
+                body.innerHTML = `
+                    <div class="space-y-4 text-center py-2">
+                        <div class="w-14 h-14 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto text-2xl">✅</div>
+                        <div>
+                            <h4 class="text-lg font-black text-slate-800">¡Encuentro Aprobado!</h4>
+                            <p class="text-xs text-slate-500 mt-1">${data.mensaje}</p>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-left">
+                            <p class="text-[10px] font-black text-slate-500 uppercase mb-1.5">Vista previa para padres</p>
+                            <textarea id="txtResumenWspPadres" rows="7" readonly class="w-full bg-white border border-slate-200 rounded-lg p-2 text-[11px] font-mono text-slate-700">${wspData.mensaje}</textarea>
+                        </div>
+                        <a href="${wspData.url}" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white font-black py-3.5 rounded-xl text-xs shadow-md transition">📲 Enviar Resumen a los Padres por WhatsApp</a>
+                        <button type="button" onclick="copiarTextoInput('txtResumenWspPadres')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition">📋 Copiar Resumen</button>
+                        <button type="button" onclick="cerrarDetalleEncuentro()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3 rounded-xl text-xs transition">Cerrar Detalle</button>
+                    </div>`;
+            } else {
+                mostrarAlerta(data.mensaje);
+                cerrarDetalleEncuentro();
+            }
         } catch (e) { mostrarAlerta(e.message); btn.innerText = "✅ Aprobar Partido Oficialmente"; btn.disabled = false; }
     }
 
-    async function cargarModuloAsistencia(contenedorID) {
+    const periodoAsistenciaPorContenedor = {};
+
+    function cambiarPeriodoAsistencia(contenedorID, nuevoPeriodo) {
+        periodoAsistenciaPorContenedor[contenedorID] = nuevoPeriodo || 'ultimo_mes';
+        cargarModuloAsistencia(contenedorID, nuevoPeriodo);
+    }
+
+
+    const asistenciaDatosPorContenedor = {};
+
+    function etiquetaPeriodoAsistencia_(periodo) {
+        if (periodo === 'ultimo_mes') return 'Último mes (30 días)';
+        if (periodo === 'ultimo_bimestre') return 'Último bimestre (60 días)';
+        if (periodo === 'todo') return 'Todo el historial';
+        return `Mes ${periodo}`;
+    }
+
+    function construirTextoWspAsistenciaAlumno_(st, alumno) {
+        const meta = META_DEPORTE[st.deporte] || META_DEPORTE["Fútbol"];
+        const perTxt = etiquetaPeriodoAsistencia_(st.periodo);
+        const saludo = alumno.nombrePadre ? `Hola *${alumno.nombrePadre}*,` : `Hola familia,`;
+        const pctTxt = alumno.totalAsistencias > 0 ? `${alumno.porcentaje}%` : 'Sin registros';
+        const fechas = alumno.detalleFechas || [];
+
+        const lineasFechas = fechas.length > 0
+            ? fechas.map(f => {
+                const icon = f.estado === 'Presente' ? '✅ Presente' : '❌ Falta';
+                return `• ${f.fecha}: ${icon}`;
+            }).join("\n")
+            : "• Sin sesiones registradas en este periodo.";
+
+        return `${meta.icon} *REPORTE DE ASISTENCIA A ENTRENAMIENTOS* ${meta.icon}\n\n` +
+            `${saludo}\nLe compartimos el registro de asistencia de *${alumno.nombreCompleto || alumno.nombre}* en la selección *${st.nombreEquipo}* (${st.deporte}).\n\n` +
+            `📅 *Periodo:* ${perTxt}\n` +
+            `📊 *Asistencia:* *${alumno.presentes}/${alumno.totalAsistencias}* clases (*${pctTxt}*)\n` +
+            `⚠️ *Faltas:* ${alumno.faltas ?? Math.max(0, (alumno.totalAsistencias || 0) - (alumno.presentes || 0))}\n\n` +
+            `🗓️ *Detalle por fecha:*\n${lineasFechas}\n\n` +
+            `¡Gracias por su compromiso y acompañamiento!`;
+    }
+
+    function actualizarEnlaceWspAsistenciaModal_() {
+        const telRaw = (document.getElementById('wspAsistTelInput')?.value || '').replace(/\D/g, '');
+        const msg = document.getElementById('wspAsistMensajeTxt')?.value || '';
+        const btnEnviar = document.getElementById('btnEnviarWspAsistenciaAlumno');
+        let numFinal = telRaw;
+        if (numFinal.length === 9) numFinal = "51" + numFinal;
+        if (btnEnviar) {
+            btnEnviar.href = construirUrlWhatsapp_(numFinal, msg, Boolean(numFinal));
+        }
+    }
+
+    function abrirModalWspAsistenciaAlumno(contenedorID, dni) {
+        const st = asistenciaDatosPorContenedor[contenedorID];
+        if (!st) return;
+        const alumno = (st.lista || []).find(x => String(x.dni).trim() === String(dni).trim());
+        if (!alumno) return;
+
+        document.getElementById('wspAsistAlumnoNombre').innerText = alumno.nombreCompleto || alumno.nombre;
+        document.getElementById('wspAsistPeriodoLbl').innerText = `${st.nombreEquipo} • ${etiquetaPeriodoAsistencia_(st.periodo)}`;
+        document.getElementById('wspAsistTelInput').value = alumno.telefonoPadre || '';
+        document.getElementById('wspAsistMensajeTxt').value = construirTextoWspAsistenciaAlumno_(st, alumno);
+        actualizarEnlaceWspAsistenciaModal_();
+        document.getElementById('modalWspAsistenciaAlumno').classList.replace('hidden', 'flex');
+    }
+
+    function cerrarModalWspAsistenciaAlumno() {
+        document.getElementById('modalWspAsistenciaAlumno').classList.replace('flex', 'hidden');
+    }
+
+    async function cargarModuloAsistencia(contenedorID, periodoParam) {
         const contenedor = document.getElementById(contenedorID);
-        contenedor.innerHTML = "<p class='text-center text-slate-500 animate-pulse my-10'>Calculando asistencia...</p>";
+        if (!contenedor) return;
+        const periodoSel = periodoParam !== undefined
+            ? periodoParam
+            : (periodoAsistenciaPorContenedor[contenedorID] || 'ultimo_mes');
+        periodoAsistenciaPorContenedor[contenedorID] = periodoSel;
+
+        contenedor.innerHTML = "<p class='text-center text-slate-500 animate-pulse my-8 text-xs'>Calculando asistencia...</p>";
         try {
-            const res = await fetch(`${URL_BACKEND}?action=obtenerAsistenciaEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);
+            const res = await fetch(`${URL_BACKEND}?action=obtenerAsistenciaEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&periodo=${encodeURIComponent(periodoSel)}`);
             const data = await res.json();
-            if (!data.asistencias || data.asistencias.length === 0) { contenedor.innerHTML = "<p class='text-center text-slate-500 my-10 text-xs'>Sin datos de asistencia.</p>"; return; }
-            let html = `<table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-[10px] text-slate-500 uppercase tracking-wider border-b border-slate-200"><th class="p-3 font-bold">Jugador</th><th class="p-3 font-bold text-center w-16">Clases</th><th class="p-3 font-bold text-center w-20">% Asist.</th></tr></thead><tbody>`;
-            data.asistencias.forEach(a => {
+            const lista = data.asistencias || [];
+            const meses = data.mesesDisponibles || [];
+
+            const optsMes = meses.map(ym => `<option value="${ym}" ${periodoSel === ym ? 'selected' : ''}>Mes: ${ym}</option>`).join("");
+            const barraFiltroHtml = `
+                <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-[10px] font-black text-slate-500 uppercase">📅 Rango de Asistencia</span>
+                    <select onchange="cambiarPeriodoAsistencia('${contenedorID}', this.value)" class="border border-slate-300 bg-white rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-800 outline-none focus:border-amber-500">
+                        <option value="ultimo_mes" ${periodoSel === 'ultimo_mes' ? 'selected' : ''}>Último mes (30 días)</option>
+                        <option value="ultimo_bimestre" ${periodoSel === 'ultimo_bimestre' ? 'selected' : ''}>Último bimestre (60 días)</option>
+                        <option value="todo" ${periodoSel === 'todo' ? 'selected' : ''}>Todo el historial</option>
+                        ${optsMes}
+                    </select>
+                </div>`;
+
+            if (lista.length === 0) {
+                contenedor.innerHTML = barraFiltroHtml + "<p class='text-center text-slate-500 my-8 text-xs'>Sin datos de asistencia en este periodo.</p>";
+                return;
+            }
+
+            asistenciaDatosPorContenedor[contenedorID] = {
+                lista: lista,
+                periodo: periodoSel,
+                nombreEquipo: data.nombreEquipo || getEquipoActivoProfesor().nombreEquipo || 'Selección',
+                deporte: data.deporte || getEquipoActivoProfesor().deporte || 'Fútbol'
+            };
+
+            let html = `${barraFiltroHtml}<table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 text-[10px] text-slate-500 uppercase tracking-wider border-b border-slate-200"><th class="p-3 font-bold">Jugador</th><th class="p-2 font-bold text-center w-14">Clases</th><th class="p-2 font-bold text-center w-16">% Asist.</th><th class="p-2 font-bold text-center w-14">Padre</th></tr></thead><tbody>`;
+            lista.forEach(a => {
                 const colorBarra = a.porcentaje >= 80 ? 'bg-green-500' : (a.porcentaje >= 50 ? 'bg-amber-500' : 'bg-red-500');
                 const colorTexto = a.totalAsistencias === 0 ? 'text-slate-400' : 'text-slate-700';
-                html += `<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-3 flex items-center gap-3"><img src="${a.fotoUrl}" class="w-8 h-8 rounded-full object-cover bg-slate-200 border border-slate-200"><span class="text-xs font-bold text-slate-800">${a.nombre}</span></td><td class="p-3 text-center text-[11px] font-bold ${colorTexto}">${a.presentes}/${a.totalAsistencias}</td><td class="p-3 text-center"><span class="text-[11px] font-black ${colorTexto} inline-block mb-1">${a.totalAsistencias === 0 ? 'N/A' : a.porcentaje + '%'}</span><div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden"><div class="${colorBarra} h-1.5 rounded-full" style="width: ${a.totalAsistencias === 0 ? 0 : a.porcentaje}%"></div></div></td></tr>`;
+                html += `<tr class="border-b border-slate-100 hover:bg-slate-50 transition"><td class="p-2.5 flex items-center gap-2.5"><img src="${a.fotoUrl}" class="w-8 h-8 rounded-full object-cover bg-slate-200 border border-slate-200 shrink-0"><div class="min-w-0"><span class="text-xs font-bold text-slate-800 block truncate">${a.nombre}</span>${a.telefonoPadre ? `<span class="text-[9px] text-emerald-700 font-bold">📱 ${a.telefonoPadre}</span>` : `<span class="text-[9px] text-slate-400">Sin tel.</span>`}</div></td><td class="p-2 text-center text-[11px] font-bold ${colorTexto}">${a.presentes}/${a.totalAsistencias}</td><td class="p-2 text-center"><span class="text-[11px] font-black ${colorTexto} inline-block mb-1">${a.totalAsistencias === 0 ? 'N/A' : a.porcentaje + '%'}</span><div class="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden"><div class="${colorBarra} h-1.5 rounded-full" style="width: ${a.totalAsistencias === 0 ? 0 : a.porcentaje}%"></div></div></td><td class="p-2 text-center"><button type="button" onclick="abrirModalWspAsistenciaAlumno('${contenedorID}', '${a.dni}')" class="bg-[#25D366] hover:bg-green-600 text-white font-black text-[10px] px-2 py-1.5 rounded-lg shadow-sm transition" title="Enviar reporte al WhatsApp del padre">📲</button></td></tr>`;
             });
             contenedor.innerHTML = html + `</tbody></table>`;
         } catch (e) { contenedor.innerHTML = "<p class='text-center text-red-500 my-10'>Error de conexión.</p>"; }
@@ -2273,7 +2740,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         try {
             const res = await fetch(`${URL_BACKEND}?action=obtenerDatosProgramacion&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);
             const data = await res.json();
-            document.getElementById("selCampeonato").innerHTML = "<option value=''>Seleccione Campeonato...</option>" + (data.campeonatos || []).map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
+            const campsDisp = data.campeonatos || [];
+            document.getElementById("selCampeonato").innerHTML = (campsDisp.length > 0 ? "<option value=''>Seleccione Campeonato...</option>" : "<option value=''>Sin campeonatos inscritos en esta selección</option>") + campsDisp.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");
             document.getElementById("listaJugadoresConvocar").innerHTML = (data.plantilla || []).map(j => `<label class="flex items-center p-2 border rounded bg-white shadow-sm cursor-pointer hover:bg-slate-50 mb-1"><input type="checkbox" value="${j.dni}" class="check-convocado w-5 h-5 text-green-600 rounded border-gray-300 mr-3" onchange="toggleConvocado(this)"><div><div class="font-bold text-slate-700">#${j.camiseta} ${j.nombre}</div><div class="text-[10px] text-slate-400 font-bold uppercase">${j.posicion || 'Sin posición'}</div></div></label>`).join("") || "<p class='text-red-500 text-sm'>No hay jugadores en la Selección Oficial.</p>";
             document.getElementById("loaderProgramar").classList.add("hidden"); document.getElementById("formProgramacion").classList.remove("hidden");
         } catch (error) { mostrarAlerta("Error: " + error.message); }
@@ -3014,6 +3482,35 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     </div>
 </div>
 
+
+<!-- Modal Enviar Asistencia por WhatsApp al Padre -->
+<div id="modalWspAsistenciaAlumno" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[75] items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl flex flex-col max-h-[90vh]">
+        <div class="flex justify-between items-center mb-3 pb-2 border-b border-slate-100">
+            <div>
+                <h3 class="text-base font-black text-slate-800">📲 Enviar Asistencia al Padre</h3>
+                <p id="wspAsistPeriodoLbl" class="text-[10px] font-bold text-indigo-600 uppercase">Selección • Periodo</p>
+            </div>
+            <button onclick="cerrarModalWspAsistenciaAlumno()" class="text-slate-400 bg-slate-100 p-2 rounded-full text-xs">✕</button>
+        </div>
+        <div class="overflow-y-auto pr-1 space-y-3 flex-1">
+            <div>
+                <p id="wspAsistAlumnoNombre" class="text-sm font-black text-slate-800 mb-2">Alumno</p>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">WhatsApp del Padre / Apoderado</label>
+                <input type="number" id="wspAsistTelInput" oninput="actualizarEnlaceWspAsistenciaModal_()" placeholder="Ej. 999888777 o 51999888777" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-xs font-mono font-bold bg-slate-50">
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Mensaje a Enviar</label>
+                <textarea id="wspAsistMensajeTxt" rows="9" oninput="actualizarEnlaceWspAsistenciaModal_()" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-[11px] font-mono text-slate-700 bg-slate-50"></textarea>
+            </div>
+        </div>
+        <div class="space-y-2 mt-4">
+            <a id="btnEnviarWspAsistenciaAlumno" href="#" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white font-black py-3.5 rounded-xl text-xs shadow-md transition">📲 Abrir WhatsApp y Enviar</a>
+            <button type="button" onclick="copiarTextoInput('wspAsistMensajeTxt')" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold py-2.5 rounded-xl text-xs transition">📋 Copiar Mensaje</button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Alerta Moderna -->
 <div id="alertaModern" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center px-4">
     <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-xs w-full text-center">
@@ -3195,9 +3692,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                     <option value="Coordinador">Coordinador General (Todos los deportes)</option>
                 </select>
                 <div id="cgBloqueDepsNewCoord"></div>
-                <div class="grid grid-cols-2 gap-1.5">
+                <div class="grid grid-cols-3 gap-1.5">
                     <input type="number" id="cgNewCoordDni" placeholder="DNI" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                     <input type="number" id="cgNewCoordTel" placeholder="WhatsApp" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
+                    <input type="number" id="cgNewCoordPin" placeholder="PIN (auto)" class="border border-slate-300 rounded-lg p-2 text-xs font-mono font-bold bg-white">
                     <input type="text" id="cgNewCoordNom" placeholder="Nombres" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                     <input type="text" id="cgNewCoordAp" placeholder="Apellidos" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                 </div>
@@ -3311,7 +3809,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">DNI</label><input type="number" id="ndtDni" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Nombres</label><input type="text" id="ndtNombres" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Apellidos</label><input type="text" id="ndtApellidos" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
-                <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Teléfono (WhatsApp)</label><input type="number" id="ndtTelefono" placeholder="999888777" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Teléfono (WhatsApp)</label><input type="number" id="ndtTelefono" placeholder="999888777" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
+                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase">PIN (4-6 dígitos)</label><input type="number" id="ndtPin" placeholder="Auto si vacío" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
+                </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Deportes que Entrena</label>
                     <div id="ndtContenedorDeportes" class="grid grid-cols-2 gap-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-200"></div>
@@ -3461,7 +3962,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-600 via-amber-500 to-green-500"></div>
         <h2 class="text-3xl font-black text-slate-800 mb-1">Acceso Personal</h2>
         <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-6">Plataforma Deportiva Escolar</p>
-        <input type="number" id="dniLogin" placeholder="Ingrese su DNI" class="w-full border-2 border-slate-200 focus:border-green-500 outline-none p-3.5 rounded-xl mb-4 text-center text-xl font-bold text-slate-700">
+        <input type="number" id="dniLogin" placeholder="Ingrese su DNI" class="w-full border-2 border-slate-200 focus:border-green-500 outline-none p-3 rounded-xl mb-2.5 text-center text-lg font-bold text-slate-700">
+        <input type="password" inputmode="numeric" id="pinLogin" placeholder="PIN (si tiene asignado)" class="w-full border-2 border-slate-200 focus:border-green-500 outline-none p-3 rounded-xl mb-4 text-center text-base font-bold text-slate-700">
         <button id="btnCargar" onclick="iniciarSesion()" class="bg-slate-800 text-white w-full py-4 rounded-xl text-lg font-bold hover:bg-slate-900 transition shadow-lg">Ingresar al Panel</button>
     </div>
 
@@ -3658,19 +4160,34 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
 
     <div id="moduloDT" class="hidden absolute top-0 left-0 w-full bg-white min-h-screen z-20">
         <div class="bg-slate-800 text-white p-4 shadow-md sticky top-0 flex justify-between items-center z-30">
-            <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">⚙️</span> Cambiar Entrenador</h2>
+            <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">⚙️</span> Entrenador y PIN</h2>
             <button onclick="cerrarModuloCoordinador('moduloDT')" class="text-slate-300 font-bold hover:text-white">✕ Cerrar</button>
         </div>
-        <div class="p-5 mt-4">
-            <div class="flex justify-between items-center mb-2">
-                <div>
-                    <label class="block text-[11px] font-bold text-slate-500 uppercase">Nuevo Entrenador (DT)</label>
-                    <span id="lblFiltroDeporteDT" class="text-[10px] font-bold text-indigo-600"></span>
+        <div class="p-5 mt-2 space-y-6">
+            <div>
+                <div class="flex justify-between items-center mb-2">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase">Asignar / Cambiar Entrenador (DT)</label>
+                        <span id="lblFiltroDeporteDT" class="text-[10px] font-bold text-indigo-600"></span>
+                    </div>
+                    <button onclick="abrirModalNuevoDT()" class="bg-blue-100 text-blue-700 text-[10px] font-bold px-3 py-1 rounded-lg hover:bg-blue-200 transition shrink-0 shadow-sm border border-blue-200">+ Registrar DT</button>
                 </div>
-                <button onclick="abrirModalNuevoDT()" class="bg-blue-100 text-blue-700 text-[10px] font-bold px-3 py-1 rounded-lg hover:bg-blue-200 transition shrink-0 shadow-sm border border-blue-200">+ Registrar DT</button>
+                <select id="selNuevoDT" onchange="sincronizarPanelPinDT_()" class="w-full border-2 border-slate-300 p-3.5 rounded-xl mb-4 bg-slate-50 outline-none focus:border-blue-500 font-bold text-slate-700"></select>
+                <button id="btnGuardarDT" onclick="guardarNuevoDT()" class="w-full bg-blue-600 text-white font-bold py-3.5 rounded-xl shadow-lg hover:bg-blue-700 transition">💾 Guardar Cambios de DT</button>
             </div>
-            <select id="selNuevoDT" class="w-full border-2 border-slate-300 p-3.5 rounded-xl mb-6 bg-slate-50 outline-none focus:border-blue-500 font-bold text-slate-700"></select>
-            <button id="btnGuardarDT" onclick="guardarNuevoDT()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 transition">💾 Guardar Cambios</button>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-black text-slate-800 uppercase">🔐 PIN de Acceso y Envío por WhatsApp</p>
+                    <span id="lblPinActualDT" class="text-[11px] font-mono font-black bg-indigo-100 text-indigo-800 px-2.5 py-0.5 rounded-lg">PIN: —</span>
+                </div>
+                <p class="text-[11px] text-slate-500">Si cambias el PIN del DT, reenvíale el mensaje por WhatsApp para que lo tenga guardado.</p>
+                <div class="flex gap-2">
+                    <input type="number" id="inpNuevoPinDT" placeholder="Nuevo PIN (ej. 4829)" class="flex-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold bg-white">
+                    <button type="button" id="btnActualizarPinDT" onclick="cambiarPinDTActual()" class="bg-slate-900 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">Actualizar PIN</button>
+                </div>
+                <a id="btnWspReenviarPinDT" href="#" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs shadow transition">📲 Enviar DNI y PIN por WhatsApp</a>
+            </div>
         </div>
     </div>
 
