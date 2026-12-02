@@ -685,7 +685,8 @@
         }
 
         if (!j.enCancha) {
-            return mostrarAlerta("Este jugador está en banca. Para ingresarlo, toque al titular que sale y presione 'Sale / Cambio'.");
+            abrirModalBancaLlegadaTarde_(j);
+            return;
         }
 
         estado.jugadorActivoDni = dni;
@@ -737,6 +738,71 @@
 
         blkBotones.classList.remove("hidden");
         document.getElementById("modalAcciones").classList.replace("hidden", "flex");
+    }
+
+
+    function abrirModalBancaLlegadaTarde_(j) {
+        estado.jugadorActivoDni = j.dni;
+        document.getElementById("modalAccionNombre").innerText = `🪑 #${j.camiseta} ${j.nombre} (En Banca)`;
+        document.getElementById("bloqueSuplentesCambio").classList.add("hidden");
+        const blkBotones = document.getElementById("bloqueBotonesEvento");
+        blkBotones.innerHTML = `
+            <button onclick="registrarLlegadaTardeEIngreso('${j.dni}')" class="col-span-2 bg-orange-600 hover:bg-orange-500 text-white font-black py-3.5 px-3 rounded-xl text-xs shadow">⏰ Llegó Tarde e Ingresa al Campo</button>
+            <button onclick="registrarIngresoDirectoBanca('${j.dni}')" class="col-span-2 bg-emerald-600 hover:bg-emerald-500 text-white font-black py-3 px-3 rounded-xl text-xs">⬆️ Solo Ingresar a Campo (Sin Tardanza)</button>
+        `;
+        blkBotones.classList.remove("hidden");
+        document.getElementById("modalAcciones").classList.replace("hidden", "flex");
+    }
+
+    function registrarLlegadaTardeEIngreso(dni) {
+        const j = estado.jugadores.find(x => x.dni === dni);
+        if (!j) return;
+        const momento = obtenerEtiquetaTiempoActual();
+        j.enCancha = true;
+        estado.eventos.push({
+            id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            tiempo: estado.fase,
+            minuto: momento,
+            tipo: "Tardanza",
+            valor: 1,
+            dni: j.dni,
+            nombre: `#${j.camiseta} ${j.nombre}`
+        });
+        estado.eventos.push({
+            id: (Date.now() + 1) + "_" + Math.random().toString(36).slice(2, 6),
+            tiempo: estado.fase,
+            minuto: momento,
+            tipo: "Entra",
+            valor: 1,
+            dni: j.dni,
+            nombre: `#${j.camiseta} ${j.nombre}`
+        });
+        guardarEstadoLocal();
+        cerrarModalAcciones();
+        renderJugadores();
+        renderCronologia();
+        mostrarAlerta(`⏰ Tardanza e ingreso registrados para #${j.camiseta} ${j.nombre} (${momento}).`);
+    }
+
+    function registrarIngresoDirectoBanca(dni) {
+        const j = estado.jugadores.find(x => x.dni === dni);
+        if (!j) return;
+        const momento = obtenerEtiquetaTiempoActual();
+        j.enCancha = true;
+        estado.eventos.push({
+            id: Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+            tiempo: estado.fase,
+            minuto: momento,
+            tipo: "Entra",
+            valor: 1,
+            dni: j.dni,
+            nombre: `#${j.camiseta} ${j.nombre}`
+        });
+        guardarEstadoLocal();
+        cerrarModalAcciones();
+        renderJugadores();
+        renderCronologia();
+        mostrarAlerta(`⬆️ Ingreso registrado para #${j.camiseta} ${j.nombre} (${momento}).`);
     }
 
     function cerrarModalAcciones() {
