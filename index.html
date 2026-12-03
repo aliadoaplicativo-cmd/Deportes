@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -3251,11 +3250,98 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             </div>`).join("");
     }
 
+
+    let kpTargetInputId = null;
+    let kpValorActual = "";
+
+    function kpRefrescarDisplay_() {
+        const disp = document.getElementById("kpDisplay");
+        if (disp) {
+            disp.innerText = kpValorActual ? kpValorActual : "••••";
+        }
+    }
+
+    function abrirTecladoPin(inputId, titulo) {
+        kpTargetInputId = inputId;
+        const inp = document.getElementById(inputId);
+        kpValorActual = (inp?.value || "").replace(/\D/g, "").slice(0, 8);
+        const lblTit = document.getElementById("kpTitulo");
+        if (lblTit) lblTit.innerText = titulo || "🔢 Ingresar PIN";
+        kpRefrescarDisplay_();
+        document.getElementById("modalTecladoPin")?.classList.replace("hidden", "flex");
+    }
+
+    function cerrarTecladoPin() {
+        document.getElementById("modalTecladoPin")?.classList.replace("flex", "hidden");
+        if (kpTargetInputId) {
+            const el = document.getElementById(kpTargetInputId);
+            if (el && typeof el.blur === "function") el.blur();
+        }
+        kpTargetInputId = null;
+    }
+
+    function kpPresionar(digito) {
+        if (kpValorActual.length >= 8) return;
+        kpValorActual += String(digito);
+        kpRefrescarDisplay_();
+    }
+
+    function kpBorrar() {
+        kpValorActual = kpValorActual.slice(0, -1);
+        kpRefrescarDisplay_();
+    }
+
+    function kpLimpiar() {
+        kpValorActual = "";
+        kpRefrescarDisplay_();
+    }
+
+    function kpAceptar() {
+        if (kpTargetInputId) {
+            const inp = document.getElementById(kpTargetInputId);
+            if (inp) {
+                inp.value = kpValorActual;
+                inp.dispatchEvent(new Event("change"));
+            }
+        }
+        cerrarTecladoPin();
+    }
+
     function copiarLink() { const input = document.getElementById("linkGenerado"); input.select(); document.execCommand("copy"); mostrarAlerta("Enlace copiado al portapapeles."); }
 </script>
 
 <!-- ======================================================= -->
 <!-- MODALES GLOBALES -->
+
+<!-- Modal Teclado Numérico Tipo Calculadora para PIN -->
+<div id="modalTecladoPin" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[110] items-center justify-center p-4">
+    <div class="bg-white w-full max-w-xs rounded-2xl p-5 shadow-2xl border border-slate-200">
+        <div class="flex justify-between items-center mb-3">
+            <h3 id="kpTitulo" class="text-sm font-black text-slate-800 uppercase">🔢 Ingresar PIN</h3>
+            <button type="button" onclick="cerrarTecladoPin()" class="text-slate-400 bg-slate-100 px-2.5 py-1 rounded-full text-xs font-bold">✕</button>
+        </div>
+        <div class="bg-slate-900 text-white rounded-xl px-4 py-3 mb-3 flex items-center justify-between font-mono">
+            <span id="kpDisplay" class="text-xl font-black tracking-widest text-amber-300">••••</span>
+            <button type="button" onclick="kpLimpiar()" class="text-[10px] font-sans font-bold bg-white/15 hover:bg-white/25 px-2 py-1 rounded-lg">Limpiar</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+            <button type="button" onclick="kpPresionar('1')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">1</button>
+            <button type="button" onclick="kpPresionar('2')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">2</button>
+            <button type="button" onclick="kpPresionar('3')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">3</button>
+            <button type="button" onclick="kpPresionar('4')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">4</button>
+            <button type="button" onclick="kpPresionar('5')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">5</button>
+            <button type="button" onclick="kpPresionar('6')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">6</button>
+            <button type="button" onclick="kpPresionar('7')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">7</button>
+            <button type="button" onclick="kpPresionar('8')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">8</button>
+            <button type="button" onclick="kpPresionar('9')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">9</button>
+            <button type="button" onclick="kpLimpiar()" class="bg-red-50 hover:bg-red-100 active:scale-95 text-red-700 font-black text-sm py-3.5 rounded-xl transition">C</button>
+            <button type="button" onclick="kpPresionar('0')" class="bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-900 font-black text-lg py-3.5 rounded-xl shadow-sm transition">0</button>
+            <button type="button" onclick="kpBorrar()" class="bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 font-black text-base py-3.5 rounded-xl transition">⌫</button>
+        </div>
+        <button type="button" onclick="kpAceptar()" class="w-full bg-slate-900 hover:bg-black text-white font-black py-3 rounded-xl text-xs shadow-lg transition">✓ Confirmar PIN</button>
+    </div>
+</div>
+
 <!-- ======================================================= -->
 
 
@@ -3695,7 +3781,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <div class="grid grid-cols-3 gap-1.5">
                     <input type="number" id="cgNewCoordDni" placeholder="DNI" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                     <input type="number" id="cgNewCoordTel" placeholder="WhatsApp" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
-                    <input type="number" id="cgNewCoordPin" placeholder="PIN (auto)" class="border border-slate-300 rounded-lg p-2 text-xs font-mono font-bold bg-white">
+                    <div class="flex gap-1">
+                        <input type="number" id="cgNewCoordPin" placeholder="PIN (auto)" class="w-full min-w-0 border border-slate-300 rounded-lg p-2 text-xs font-mono font-bold bg-white">
+                        <button type="button" onclick="abrirTecladoPin('cgNewCoordPin', '🔐 PIN Coordinador')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-2 rounded-lg border border-slate-300 text-[10px] transition shrink-0">🔢</button>
+                    </div>
                     <input type="text" id="cgNewCoordNom" placeholder="Nombres" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                     <input type="text" id="cgNewCoordAp" placeholder="Apellidos" class="border border-slate-300 rounded-lg p-2 text-xs font-bold bg-white">
                 </div>
@@ -3811,7 +3900,13 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Apellidos</label><input type="text" id="ndtApellidos" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
                 <div class="grid grid-cols-2 gap-2">
                     <div><label class="block text-[11px] font-bold text-slate-500 uppercase">Teléfono (WhatsApp)</label><input type="number" id="ndtTelefono" placeholder="999888777" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
-                    <div><label class="block text-[11px] font-bold text-slate-500 uppercase">PIN (4-6 dígitos)</label><input type="number" id="ndtPin" placeholder="Auto si vacío" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold"></div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-500 uppercase">PIN (4-6 dígitos)</label>
+                        <div class="flex gap-1.5">
+                            <input type="number" id="ndtPin" placeholder="Auto si vacío" class="w-full border-2 border-slate-200 p-2.5 rounded-xl text-sm font-bold">
+                            <button type="button" onclick="abrirTecladoPin('ndtPin', '🔐 PIN Nuevo DT')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-2.5 rounded-xl border border-slate-200 text-xs transition shrink-0">🔢</button>
+                        </div>
+                    </div>
                 </div>
                 <div>
                     <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Deportes que Entrena</label>
@@ -3963,7 +4058,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         <h2 class="text-3xl font-black text-slate-800 mb-1">Acceso Personal</h2>
         <p class="text-xs text-slate-500 font-bold uppercase tracking-wider mb-6">Plataforma Deportiva Escolar</p>
         <input type="number" id="dniLogin" placeholder="Ingrese su DNI" class="w-full border-2 border-slate-200 focus:border-green-500 outline-none p-3 rounded-xl mb-2.5 text-center text-lg font-bold text-slate-700">
-        <input type="password" inputmode="numeric" id="pinLogin" placeholder="PIN (si tiene asignado)" class="w-full border-2 border-slate-200 focus:border-green-500 outline-none p-3 rounded-xl mb-4 text-center text-base font-bold text-slate-700">
+        <div class="flex gap-2 mb-4">
+            <input type="password" inputmode="numeric" id="pinLogin" readonly onfocus="abrirTecladoPin('pinLogin', '🔐 PIN de Acceso')" onclick="abrirTecladoPin('pinLogin', '🔐 PIN de Acceso')" placeholder="Tocar para ingresar PIN" class="flex-1 border-2 border-slate-200 focus:border-green-500 outline-none p-3 rounded-xl text-center text-base font-bold text-slate-700 cursor-pointer bg-slate-50/60">
+            <button type="button" onclick="abrirTecladoPin('pinLogin', '🔐 PIN de Acceso')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-3.5 rounded-xl border border-slate-200 text-xs transition shrink-0" title="Abrir teclado numérico">🔢</button>
+        </div>
         <button id="btnCargar" onclick="iniciarSesion()" class="bg-slate-800 text-white w-full py-4 rounded-xl text-lg font-bold hover:bg-slate-900 transition shadow-lg">Ingresar al Panel</button>
     </div>
 
@@ -4184,6 +4282,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <p class="text-[11px] text-slate-500">Si cambias el PIN del DT, reenvíale el mensaje por WhatsApp para que lo tenga guardado.</p>
                 <div class="flex gap-2">
                     <input type="number" id="inpNuevoPinDT" placeholder="Nuevo PIN (ej. 4829)" class="flex-1 border-2 border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold bg-white">
+                    <button type="button" onclick="abrirTecladoPin('inpNuevoPinDT', '🔐 Nuevo PIN DT')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-2.5 rounded-xl border border-slate-200 text-xs transition shrink-0">🔢</button>
                     <button type="button" id="btnActualizarPinDT" onclick="cambiarPinDTActual()" class="bg-slate-900 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">Actualizar PIN</button>
                 </div>
                 <a id="btnWspReenviarPinDT" href="#" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs shadow transition">📲 Enviar DNI y PIN por WhatsApp</a>
