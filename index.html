@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -659,7 +660,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             const pintarRojo = Boolean(cob.pintarRojo);
             const activo = c.estado === 'Activo' && !pintarRojo;
             const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(c.idColegio)}`;
-            const linkWsp = generarLinkWspCredenciales(c.nombre, c.coordinador, c.dniCoord, c.telCoord, c.idColegio, "Coordinador General");
+            const linkWsp = generarLinkWspCredenciales(c.nombre, c.coordinador, c.dniCoord, c.telCoord, c.idColegio, "Coordinador General", false, c.pinCoord, false);
             const planTxt = c.maxSelecciones ? `${c.totalSelecciones}/${c.maxSelecciones} selecciones` : `${c.totalSelecciones} selecciones`;
             const badgesDeps = (c.deportesHabilitados || ["Fútbol"]).map(d => badgeDeporteHtml(d)).join(" ");
 
@@ -758,7 +759,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     }
 
     function abrirModalNuevoColegio() {
-        ['saNomColegio', 'saDniCoord', 'saNomCoord', 'saApCoord', 'saTelCoord', 'saMaxSel', 'saInputLogoNuevo'].forEach(id => document.getElementById(id).value = "");
+        ['saNomColegio', 'saDniCoord', 'saNomCoord', 'saApCoord', 'saTelCoord', 'saPinCoord', 'saMaxSel', 'saInputLogoNuevo'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ""; });
         document.getElementById('saCatsBase').value = "1ro Secundaria, 2do Secundaria, 3ro Secundaria, 4to Secundaria, 5to Secundaria";
         document.getElementById('saColorPrim').value = "#0f172a";
         document.getElementById('saColorSec').value = "#eab308";
@@ -797,14 +798,17 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             formData.append('colorPrimario', document.getElementById('saColorPrim').value);
             formData.append('colorSecundario', document.getElementById('saColorSec').value);
             formData.append('deportesHabilitados', deps.join(', '));
+            const pinSaNuevo = (document.getElementById('saPinCoord')?.value || '').trim();
+            if (pinSaNuevo) formData.append('pinCoord', pinSaNuevo);
             if (base64LogoNuevo) formData.append('logoBase64', base64LogoNuevo);
 
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
             if (data.exito) {
+                const pinFinalCol = data.pinCoord || pinSaNuevo || '';
                 const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(data.idColegio)}`;
-                const linkWsp = generarLinkWspCredenciales(data.nombreColegio, data.nombreCoord, data.dniCoord, data.telCoord, data.idColegio, "Coordinador General");
-                document.getElementById('saExitoResumen').innerHTML = `Colegio: <b>${data.nombreColegio}</b><br>Deportes: <b>${deps.join(', ')}</b><br>Coordinador General: <b>${data.nombreCoord}</b><br>Usuario (DNI): <b>${data.dniCoord}</b>`;
+                const linkWsp = generarLinkWspCredenciales(data.nombreColegio, data.nombreCoord, data.dniCoord, data.telCoord, data.idColegio, "Coordinador General", false, pinFinalCol, false);
+                document.getElementById('saExitoResumen').innerHTML = `Colegio: <b>${data.nombreColegio}</b><br>Deportes: <b>${deps.join(', ')}</b><br>Coordinador General: <b>${data.nombreCoord}</b><br>Usuario (DNI): <b>${data.dniCoord}</b>${pinFinalCol ? `<br>PIN de acceso: <b>${pinFinalCol}</b>` : ''}`;
                 document.getElementById('saExitoLinkInput').value = urlColegio;
                 document.getElementById('saExitoBtnWsp').href = linkWsp;
                 document.getElementById('saFormCrear').classList.add('hidden');
@@ -833,7 +837,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             chk.checked = depsHab.includes(chk.value);
         });
 
-        ['edNewCoordDni', 'edNewCoordNom', 'edNewCoordAp', 'edNewCoordTel'].forEach(id => document.getElementById(id).value = '');
+        ['edNewCoordDni', 'edNewCoordNom', 'edNewCoordAp', 'edNewCoordTel', 'edNewCoordPin'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
         document.getElementById('edNewCoordRol').value = 'Coordinador';
         toggleBloqueDeportesCoord('edNewCoordRol', 'edBloqueDepsNewCoord', 'chk-sa-new-coord-dep', depsHab);
 
@@ -952,15 +956,15 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             formData.append('nombres', nom);
             formData.append('apellidos', document.getElementById('edNewCoordAp').value.trim());
             formData.append('telefono', document.getElementById('edNewCoordTel').value.trim());
-            const pinCg = (document.getElementById('cgNewCoordPin')?.value || '').trim();
-            if (pinCg) formData.append('pin', pinCg);
+            const pinEd = (document.getElementById('edNewCoordPin')?.value || '').trim();
+            if (pinEd) formData.append('pin', pinEd);
             formData.append('rol', rol);
             formData.append('deportesAsignados', deps.join(', '));
 
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
             if (data.exito) {
-                mostrarAlerta(data.mensaje);
+                mostrarAlerta(`${data.mensaje}${data.pin ? ' • PIN asignado: ' + data.pin : ''}`);
                 await cargarMenuSuperAdmin();
                 abrirModalEditarColegio(idCol);
             } else throw new Error(data.error || "Error al agregar coordinador.");
@@ -1211,13 +1215,17 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             formData.append('nombres', nom);
             formData.append('apellidos', document.getElementById('cgNewCoordAp').value.trim());
             formData.append('telefono', document.getElementById('cgNewCoordTel').value.trim());
+            const pinCg = (document.getElementById('cgNewCoordPin')?.value || '').trim();
+            if (pinCg) formData.append('pin', pinCg);
             formData.append('rol', rol);
             formData.append('deportesAsignados', deps.join(', '));
 
             const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
             const data = JSON.parse(await res.text());
             if (data.exito) {
-                mostrarAlerta(data.mensaje);
+                const inpPinCg = document.getElementById('cgNewCoordPin');
+                if (inpPinCg) inpPinCg.value = '';
+                mostrarAlerta(`${data.mensaje}${data.pin ? ' • PIN asignado: ' + data.pin : ''}`);
                 await abrirModalGestionCoordinadores();
             } else throw new Error(data.error || "Error al registrar coordinador.");
         } catch (e) { mostrarAlerta(e.message); }
@@ -1441,9 +1449,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 const eq = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado);
                 const profInfo = profesoresColegio.find(p => p.dni == dniProfesor);
                 if (eq) {
-                    eq.profesor = profInfo ? profInfo.nombre : document.getElementById("selNuevoDT").options[document.getElementById("selNuevoDT").selectedIndex].text;
+                    eq.profesor = data.profesor || (profInfo ? profInfo.nombre : document.getElementById("selNuevoDT").options[document.getElementById("selNuevoDT").selectedIndex].text);
                     eq.dniProfesor = dniProfesor;
-                    eq.telefonoWsp = profInfo ? (profInfo.telefono || '') : '';
+                    eq.pinProfesor = data.pinProfesor || (profInfo ? (profInfo.pin || '') : '');
+                    eq.telefonoWsp = data.telefonoWsp || (profInfo ? (profInfo.telefono || '') : '');
                 }
                 mostrarAlerta(data.mensaje || "Entrenador asignado con éxito.");
                 cerrarModuloCoordinador('moduloDT');
@@ -2851,7 +2860,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         document.getElementById('fjTipoDoc').value = "Ficha de Inscripción";
         document.getElementById('fjObservacionDoc').value = "";
         document.getElementById('fjInputArchivo').value = "";
-        document.getElementById('fjNombreArchivoLbl').innerText = "Seleccionar PDF, foto o documento (máx. ~4 MB)";
+        document.getElementById('fjNombreArchivoLbl').innerText = "Seleccionar PDF, foto o documento (imágenes se comprimen auto)";
 
         document.getElementById('modalFichaJugador').classList.replace('hidden', 'flex');
         await refrescarDocumentosJugador(dStr);
@@ -2861,23 +2870,85 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         document.getElementById('modalFichaJugador').classList.replace('flex', 'hidden');
     }
 
+    function comprimirImagenDocumento_(dataUrl, maxSide, quality) {
+        return new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = function() {
+                try {
+                    const ratio = Math.min(maxSide / img.width, maxSide / img.height, 1);
+                    const w = Math.max(1, Math.round(img.width * ratio));
+                    const h = Math.max(1, Math.round(img.height * ratio));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w;
+                    canvas.height = h;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, w, h);
+                    ctx.drawImage(img, 0, 0, w, h);
+                    resolve(canvas.toDataURL('image/jpeg', quality));
+                } catch (err) {
+                    reject(err);
+                }
+            };
+            img.onerror = () => reject(new Error("No se pudo procesar la imagen."));
+            img.src = dataUrl;
+        });
+    }
+
     function prepararArchivoDocumento(event) {
         const file = event.target.files[0];
         if (!file) return;
-        const maxBytes = 4 * 1024 * 1024;
-        if (file.size > maxBytes) {
+        const lbl = document.getElementById('fjNombreArchivoLbl');
+        const esImagen = (file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name || '');
+
+        // Permitir imágenes de hasta 20 MB (se comprimen automáticamente en el navegador) y PDFs/Docs de hasta 10 MB
+        const maxRawBytes = esImagen ? (20 * 1024 * 1024) : (10 * 1024 * 1024);
+        if (file.size > maxRawBytes) {
             event.target.value = "";
-            return mostrarAlerta("El archivo supera los 4 MB. Reduzca su tamaño o súbalo comprimido.");
+            return mostrarAlerta(esImagen
+                ? "La imagen supera los 20 MB. Elija una foto más ligera."
+                : "El documento PDF/Word supera los 10 MB. Reduzca su peso o tómale foto para comprimirlo automáticamente.");
         }
+
+        const origKb = Math.max(1, Math.round(file.size / 1024));
+        if (lbl) lbl.innerText = esImagen ? `⏳ Optimizando imagen (${origKb} KB)...` : `⏳ Preparando archivo (${origKb} KB)...`;
+
         const reader = new FileReader();
-        reader.onload = function(e) {
-            docAdjuntoActual = {
-                base64: e.target.result,
-                nombreArchivo: file.name,
-                mimeType: file.type || 'application/octet-stream',
-                tamanioKb: Math.max(1, Math.round(file.size / 1024))
-            };
-            document.getElementById('fjNombreArchivoLbl').innerText = `📎 ${file.name} (${docAdjuntoActual.tamanioKb} KB)`;
+        reader.onload = async function(e) {
+            try {
+                if (esImagen) {
+                    // Compresión progresiva inteligente manteniendo nitidez legible (1600px -> 1280px si sigue pesando > 900 KB)
+                    let compressed = await comprimirImagenDocumento_(e.target.result, 1600, 0.78);
+                    let finalBytes = Math.round((compressed.length * 3) / 4);
+                    if (finalBytes > 950 * 1024) {
+                        compressed = await comprimirImagenDocumento_(e.target.result, 1280, 0.68);
+                        finalBytes = Math.round((compressed.length * 3) / 4);
+                    }
+                    const finalKb = Math.max(1, Math.round(finalBytes / 1024));
+                    const nombreJpg = (file.name || 'documento').replace(/\.[^/.]+$/, '') + '.jpg';
+                    docAdjuntoActual = {
+                        base64: compressed,
+                        nombreArchivo: nombreJpg,
+                        mimeType: 'image/jpeg',
+                        tamanioKb: finalKb
+                    };
+                    const ahorro = origKb > finalKb ? ` (optimizada desde ${origKb} KB)` : '';
+                    if (lbl) lbl.innerText = `🗜️ ${nombreJpg} • ${finalKb} KB${ahorro}`;
+                } else {
+                    docAdjuntoActual = {
+                        base64: e.target.result,
+                        nombreArchivo: file.name,
+                        mimeType: file.type || 'application/octet-stream',
+                        tamanioKb: origKb
+                    };
+                    if (lbl) lbl.innerText = `📎 ${file.name} (${origKb} KB)`;
+                }
+            } catch (err) {
+                event.target.value = "";
+                docAdjuntoActual = { base64: "", nombreArchivo: "", mimeType: "", tamanioKb: 0 };
+                if (lbl) lbl.innerText = "Seleccionar PDF, foto o documento (imágenes se comprimen auto)";
+                mostrarAlerta("Error al preparar el archivo: " + err.message);
+            }
         };
         reader.readAsDataURL(file);
     }
@@ -3021,7 +3092,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             docAdjuntoActual = { base64: "", nombreArchivo: "", mimeType: "", tamanioKb: 0 };
             document.getElementById('fjInputArchivo').value = "";
             document.getElementById('fjObservacionDoc').value = "";
-            document.getElementById('fjNombreArchivoLbl').innerText = "Seleccionar PDF, foto o documento (máx. ~4 MB)";
+            document.getElementById('fjNombreArchivoLbl').innerText = "Seleccionar PDF, foto o documento (imágenes se comprimen auto)";
             mostrarAlerta(data.mensaje || "Documento guardado.");
             await refrescarDocumentosJugador(fichaJugadorActual.dni);
             if (estadoGlobal.rol === 'Profesor') cargarRosterProfe();
@@ -3453,7 +3524,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
 
                 <div>
                     <label for="fjInputArchivo" class="w-full flex items-center justify-between gap-2 border-2 border-dashed border-indigo-200 bg-indigo-50/50 hover:bg-indigo-50 p-3 rounded-xl cursor-pointer transition">
-                        <span id="fjNombreArchivoLbl" class="text-xs font-bold text-indigo-800 truncate">Seleccionar PDF, foto o documento (máx. ~4 MB)</span>
+                        <span id="fjNombreArchivoLbl" class="text-xs font-bold text-indigo-800 truncate">Seleccionar PDF, foto o documento (imágenes se comprimen auto)</span>
                         <span class="bg-indigo-600 text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0">Elegir</span>
                     </label>
                     <input type="file" id="fjInputArchivo" accept="application/pdf,image/*,.doc,.docx" class="hidden" onchange="prepararArchivoDocumento(event)">
@@ -3665,7 +3736,16 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                             <div><label class="block text-[10px] font-bold text-slate-500 uppercase">Nombres</label><input type="text" id="saNomCoord" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold"></div>
                             <div><label class="block text-[10px] font-bold text-slate-500 uppercase">Apellidos</label><input type="text" id="saApCoord" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold"></div>
                         </div>
-                        <div><label class="block text-[10px] font-bold text-slate-500 uppercase">WhatsApp (Para enviar acceso)</label><input type="number" id="saTelCoord" placeholder="999888777" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold"></div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="block text-[10px] font-bold text-slate-500 uppercase">WhatsApp (Acceso)</label><input type="number" id="saTelCoord" placeholder="999888777" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold"></div>
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase">PIN (Auto si vacío)</label>
+                                <div class="flex gap-1">
+                                    <input type="number" id="saPinCoord" placeholder="Ej. 4829" class="w-full min-w-0 border-2 border-slate-200 p-2 rounded-xl text-sm font-mono font-bold">
+                                    <button type="button" onclick="abrirTecladoPin('saPinCoord', '🔐 PIN Coordinador')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-2 rounded-xl border border-slate-200 text-xs shrink-0">🔢</button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3706,7 +3786,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <input type="file" id="edInputLogo" accept="image/*" class="hidden" onchange="procesarLogoColegio(event, 'edPreviewLogo', 'editar')">
                 <div class="flex-1">
                     <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del Colegio</label>
-                    <input type="text" id="edColNombre" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold bg-white">
+                    <input type="text" id="edColNombre
+" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold bg-white">
                 </div>
             </div>
 
@@ -3748,11 +3829,15 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                         <option value="Coordinador_Deporte">Coordinador Específico de Deporte(s)</option>
                     </select>
                     <div id="edBloqueDepsNewCoord" class="hidden"></div>
-                    <div class="grid grid-cols-2 gap-1.5">
+                    <div class="grid grid-cols-3 gap-1.5">
                         <input type="number" id="edNewCoordDni" placeholder="DNI" class="border border-slate-300 rounded-lg p-1.5 text-xs font-bold bg-white">
                         <input type="number" id="edNewCoordTel" placeholder="WhatsApp" class="border border-slate-300 rounded-lg p-1.5 text-xs font-bold bg-white">
+                        <div class="flex gap-1">
+                            <input type="number" id="edNewCoordPin" placeholder="PIN (auto)" class="w-full min-w-0 border border-slate-300 rounded-lg p-1.5 text-xs font-mono font-bold bg-white">
+                            <button type="button" onclick="abrirTecladoPin('edNewCoordPin', '🔐 PIN Coordinador')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-black px-1.5 rounded-lg border border-slate-300 text-[10px] shrink-0">🔢</button>
+                        </div>
                         <input type="text" id="edNewCoordNom" placeholder="Nombres" class="border border-slate-300 rounded-lg p-1.5 text-xs font-bold bg-white">
-                        <input type="text" id="edNewCoordAp" placeholder="Apellidos" class="border border-slate-300 rounded-lg p-1.5 text-xs font-bold bg-white">
+                        <input type="text" id="edNewCoordAp" placeholder="Apellidos" class="col-span-2 border border-slate-300 rounded-lg p-1.5 text-xs font-bold bg-white">
                     </div>
                     <button id="btnAgregarCoordExtra" onclick="agregarCoordinadorExtra()" class="w-full bg-slate-800 text-white font-bold py-2 rounded-lg text-xs hover:bg-black transition">+ Agregar Coordinador</button>
                 </div>
