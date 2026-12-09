@@ -51,7 +51,9 @@
         categoriasBaseColegio: [],
         maxSeleccionesColegio: 0,
         equiposProfesor: [],
-        dnisConvocados: []
+        dnisConvocados: [],
+        esTambienDT: false,
+        modoVistaDual: "COORDINADOR"
     };
 
     let colegiosSA = [];
@@ -313,6 +315,9 @@
             catalogoDocsColegioActual = [...estadoGlobal.catalogoDocumentos];
 
             document.getElementById("loginView").classList.add("hidden");
+
+            estadoGlobal.esTambienDT = Boolean(data.esTambienDT);
+            estadoGlobal.modoVistaDual = data.rol === 'Profesor' ? 'DT' : 'COORDINADOR';
 
             if (data.rol === 'SuperAdmin') {
                 cargarMenuSuperAdmin();
@@ -1009,7 +1014,89 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     // ==========================================
     // 1. FLUJOS DEL COORDINADOR GENERAL & COORDINADOR DE DEPORTE
     // ==========================================
-    async function cargarMenuCoordinador() {
+
+    function esDTDelEquipoActual_() {
+        if (estadoGlobal.rol === 'Profesor') return true;
+        const dniAct = (estadoGlobal.dniLogueado || '').toString().trim();
+        if (!dniAct) return false;
+        const eqProf = (estadoGlobal.equiposProfesor || []).find(e => e.idEquipo === estadoGlobal.idEquipoSeleccionado && String(e.dniProfesor || '').trim() === dniAct);
+        if (eqProf) return true;
+        const selCoord = (estadoGlobal.seleccionesCoordinador || []).find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado && String(s.dniProfesor || '').trim() === dniAct);
+        return Boolean(selCoord);
+    }
+
+    function cambiarAModoDT_() {
+        estadoGlobal.modoVistaDual = 'DT';
+        ['coordinadorDeportesView', 'coordinadorMainView', 'dashboardCoordinadorView', 'moduloJugadores', 'moduloEncuentros', 'moduloAsistencia', 'moduloDT', 'moduloDashboardCampeonato'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+        cargarMenuProfesor();
+    }
+
+    function volverAModoCoordinador_() {
+        estadoGlobal.modoVistaDual = 'COORDINADOR';
+        ['profesorMainView', 'dashboardProfesorView', 'profeRosterView', 'profeAsistenciaView', 'profeEncuentrosView', 'profeEstadisticasView', 'profeCampeonatosView', 'programarPartidoView'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        });
+        cargarMenuCoordinador();
+    }
+
+    function abrirModalEditarCategoriasSeleccion() {
+        const sel = (estadoGlobal.seleccionesCoordinador || []).find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado);
+        if (!sel) return mostrarAlerta("No se encontró la selección activa.");
+        const actuales = String(sel.categoria || '').split(',').map(x => x.trim()).filter(Boolean);
+        const cont = document.getElementById('ecatContenedorCategorias');
+        if (cont) {
+            cont.innerHTML = (estadoGlobal.categoriasBaseColegio || []).map(cat => `
+                <label class="flex items-center text-xs font-bold bg-white p-2 rounded-lg border border-slate-200 cursor-pointer">
+                    <input type="checkbox" value="${cat}" class="chk-ecat-cat w-4 h-4 mr-2 shrink-0" ${actuales.includes(cat) ? 'checked' : ''}>${cat}
+                </label>`).join("");
+        }
+        document.getElementById('modalEditarCategoriasSeleccion')?.classList.replace('hidden', 'flex');
+    }
+
+    function cerrarModalEditarCategoriasSeleccion() {
+        document.getElementById('modalEditarCategoriasSeleccion')?.classList.replace('flex', 'hidden');
+    }
+
+    async function guardarCategoriasSeleccion() {
+        const cats = [];
+        document.querySelectorAll('.chk-ecat-cat:checked').forEach(c => cats.push(c.value));
+        if (cats.length === 0) return mostrarAlerta("Seleccione al menos una categoría base.");
+
+        const btn = document.getElementById('btnGuardarCategoriasSel');
+        if (btn) { btn.innerText = "Guardando..."; btn.disabled = true; }
+        try {
+            const formData = new URLSearchParams();
+            formData.append('action', 'actualizarCategoriasSeleccion');
+            formData.append('idEquipo', estadoGlobal.idEquipoSeleccionado);
+            formData.append('categorias', cats.join(', '));
+
+            const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });
+            const data = JSON.parse(await res.text());
+            if (!data.exito) throw new Error(data.error || "Error al actualizar categorías.");
+
+            const textoFinal = data.categoria || cats.join(', ');
+            const sel = (estadoGlobal.seleccionesCoordinador || []).find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado);
+            if (sel) sel.categoria = textoFinal;
+            const eqP = (estadoGlobal.equiposProfesor || []).find(e => e.idEquipo === estadoGlobal.idEquipoSeleccionado);
+            if (eqP) eqP.categoria = textoFinal;
+
+            const lblCat = document.getElementById('dashCoordCategoriaEquipo');
+            if (lblCat) lblCat.innerText = textoFinal;
+
+            cerrarModalEditarCategoriasSeleccion();
+            mostrarAlerta(data.mensaje || "Categorías actualizadas.");
+        } catch (e) {
+            mostrarAlerta(e.message);
+        } finally {
+            if (btn) { btn.innerText = "💾 Guardar Categorías"; btn.disabled = false; }
+        }
+    }
+
+        async function cargarMenuCoordinador() {
         document.getElementById("coordinadorMainView").classList.add("hidden");
         document.getElementById("dashboardCoordinadorView").classList.add("hidden");
         document.getElementById("coordinadorDeportesView").classList.remove("hidden");
@@ -1039,6 +1126,13 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 catalogoDocsColegioActual = [...data.catalogoDocumentos];
             }
 
+            const dniAct = (estadoGlobal.dniLogueado || '').toString().trim();
+            estadoGlobal.esTambienDT = estadoGlobal.seleccionesCoordinador.some(s => String(s.dniProfesor || '').trim() === dniAct);
+            const btnModoDT = document.getElementById('btnCambiarModoDT');
+            if (btnModoDT) {
+                if (estadoGlobal.esTambienDT) btnModoDT.classList.remove('hidden');
+                else btnModoDT.classList.add('hidden');
+            }
             const deportesVisibles = estadoGlobal.deportesAsignados;
             if (deportesVisibles.length === 0) {
                 cont.innerHTML = "<p class='text-center text-slate-500 my-10 text-xs'>No tienes disciplinas asignadas.</p>";
@@ -2226,7 +2320,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
             const esHandball = (d.deporte === 'Handball');
             eventosEditables = (d.eventos || []).map(ev => ({ minuto: ev.minuto, tipo: ev.tipo, dni: ev.dni.toString().trim(), valor: ev.valor || 1 }));
             const formatDate = (dateStr) => new Date(dateStr).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-            const esDT = estadoGlobal.rol === 'Profesor', puedeEditarDT = esDT && (d.estado === 'Pendiente Aprobación' || d.estado === 'Cerrado/Aprobado');
+            const esDT = esDTDelEquipoActual_(), puedeEditarDT = esDT && (d.estado === 'Pendiente Aprobación' || d.estado === 'Cerrado/Aprobado');
 
             const lblPropio = esVoley ? 'Nuestros Sets' : (esBasquet ? 'Nuestros Puntos' : 'Nuestros Goles');
             const lblRival = esVoley ? 'Sets Rival' : (esBasquet ? 'Puntos Rival' : 'Goles Rival');
@@ -3668,6 +3762,20 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
     </div>
 </div>
 
+
+<!-- Modal Editar Categorías Base de Selección (Coordinador) -->
+<div id="modalEditarCategoriasSeleccion" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[70] items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl flex flex-col max-h-[85vh]">
+        <div class="flex justify-between items-center mb-3">
+            <h3 class="text-lg font-black text-slate-800">📚 Categorías Base de la Selección</h3>
+            <button onclick="cerrarModalEditarCategoriasSeleccion()" class="text-slate-400 bg-slate-100 p-2 rounded-full text-xs">✕</button>
+        </div>
+        <p class="text-[11px] text-slate-500 mb-3">Selecciona 1 o más categorías base para habilitar a sus alumnos en este equipo:</p>
+        <div id="ecatContenedorCategorias" class="grid grid-cols-2 gap-2 overflow-y-auto bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4"></div>
+        <button id="btnGuardarCategoriasSel" onclick="guardarCategoriasSeleccion()" class="w-full bg-slate-900 hover:bg-black text-white font-bold py-3.5 rounded-xl text-xs shadow transition">💾 Guardar Categorías</button>
+    </div>
+</div>
+
 <!-- Modal Alerta Moderna -->
 <div id="alertaModern" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] items-center justify-center px-4">
     <div class="bg-white rounded-2xl shadow-2xl p-6 max-w-xs w-full text-center">
@@ -3716,7 +3824,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
 
                 <div class="grid grid-cols-2 gap-2">
                     <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Color Primario</label><input type="color" id="saColorPrim" value="#0f172a" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer"></div>
-                    <div><label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Color Secundario</label><input type="color" id="saColorSec" value="#eab308" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer"></div>
+                    <div><label class="block text-[10px] font-bold t
+ext-slate-500 uppercase mb-1">Color Secundario</label><input type="color" id="saColorSec" value="#eab308" class="w-full h-10 rounded-xl border border-slate-200 cursor-pointer"></div>
                 </div>
 
                 <div>
@@ -3786,8 +3895,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <input type="file" id="edInputLogo" accept="image/*" class="hidden" onchange="procesarLogoColegio(event, 'edPreviewLogo', 'editar')">
                 <div class="flex-1">
                     <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Nombre del Colegio</label>
-                    <input type="text" id="edColNombre
-" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold bg-white">
+                    <input type="text" id="edColNombre" class="w-full border-2 border-slate-200 p-2 rounded-xl text-sm font-bold bg-white">
                 </div>
             </div>
 
@@ -4192,7 +4300,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
         </div>
         <div class="px-4 flex justify-between items-center mb-4">
             <h3 class="font-bold text-slate-800 text-lg">Disciplinas</h3>
-            <button id="btnAbrirEquipoCoords" onclick="abrirModalGestionCoordinadores()" class="hidden text-xs bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow hover:bg-black transition">👔 Coordinadores</button>
+            <div class="flex gap-1.5">
+                <button id="btnCambiarModoDT" onclick="cambiarAModoDT_()" class="hidden text-xs bg-emerald-600 text-white font-bold px-3 py-2 rounded-xl shadow hover:bg-emerald-700 transition">🎽 Mis Equipos (DT)</button>
+                <button id="btnAbrirEquipoCoords" onclick="abrirModalGestionCoordinadores()" class="hidden text-xs bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow hover:bg-black transition">👔 Coordinadores</button>
+            </div>
         </div>
         <div id="contenedorDeportesCoord" class="px-4"></div>
     </div>
@@ -4249,6 +4360,16 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 <button onclick="abrirModuloCoordinador('moduloEncuentros')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">📋</span><span class="text-xs font-bold text-slate-700">Encuentros</span></button>
                 <button onclick="abrirModuloCoordinador('moduloAsistencia')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">✅</span><span class="text-xs font-bold text-slate-700">Asistencia</span></button>
                 <button onclick="abrirModuloCoordinador('moduloDT')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">⚙️</span><span class="text-xs font-bold text-slate-700">Cambiar DT</span></button>
+                <button onclick="abrirModalEditarCategoriasSeleccion()" class="col-span-2 bg-white border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm hover:bg-amber-50/40 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">📚</span>
+                        <div class="text-left">
+                            <span class="text-xs font-black text-slate-800 block">Editar Categorías Base</span>
+                            <span class="text-[10px] text-slate-500 font-bold">Combinar 2 o más categorías base en esta selección</span>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-amber-700">Editar →</span>
+                </button>
                 <button onclick="abrirModalConfigDocsEquipo()" class="col-span-2 bg-white border border-indigo-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm hover:bg-indigo-50/40 transition">
                     <div class="flex items-center gap-3">
                         <span class="text-2xl">🚦</span>
@@ -4278,7 +4399,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
                 </div>
             </div>
         </div>
-        <div class="px-4 mb-4"><h3 class="font-bold text-slate-800 text-lg">Mis Equipos a Cargo</h3></div>
+        <div class="px-4 mb-4 flex justify-between items-center">
+            <h3 class="font-bold text-slate-800 text-lg">Mis Equipos a Cargo</h3>
+            <button id="btnVolverModoCoord" onclick="volverAModoCoordinador_()" class="${estadoGlobal.rol !== 'Profesor' ? '' : 'hidden'} text-xs bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow hover:bg-black transition">👔 Panel Coordinador</button>
+        </div>
         <div id="contenedorEquiposProfesor" class="px-4"></div>
     </div>
 
