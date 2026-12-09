@@ -1,3 +1,5 @@
+
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -222,6 +224,10 @@
         }
         const tiempoTxt = estado.fase === "2T" ? "2T" : "1T";
         return `${tiempoTxt} ${min}'`;
+    }
+
+    function obtenerEtiquetaTiempoActual() {
+        return minutoActual();
     }
 
     function avanzarFase() {
@@ -879,7 +885,7 @@
         const jEntra = estado.jugadores.find(x => x.dni === dniEntra);
         if (!jSale || !jEntra) return;
 
-        const esVoley = estado.deporte === "Vóley";
+        const esVoley = esDeporteSets();
         const esBasquet = estado.deporte === "Básquet";
         const tiempoTxt = esVoley ? `S${estado.setActual}` : (esBasquet ? etiquetaCuarto_() : (estado.fase === "2T" ? "2T" : "1T"));
         const marca = minutoActual();
@@ -939,7 +945,10 @@
             "Falta": "⚠️",
             "Atajada": "🧤",
             "Exclusion_2m": "⏱️ (2')",
-            "Azul": "🟦"
+            "Azul": "🟦",
+            "Tardanza": "⏰",
+            "Entra": "⬆️",
+            "Sale": "⬇️"
         };
 
         cont.innerHTML = [...estado.eventos].reverse().map(ev => {
@@ -986,6 +995,9 @@
             const jSale = estado.jugadores.find(x => x.dni === ev.dni);
             const jEntra = estado.jugadores.find(x => x.dni === ev.dniEntra);
             if (jSale) jSale.enCancha = true;
+            if (jEntra) jEntra.enCancha = false;
+        } else if (ev.tipo === "Entra") {
+            const jEntra = estado.jugadores.find(x => x.dni === ev.dni);
             if (jEntra) jEntra.enCancha = false;
         }
 
