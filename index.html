@@ -531,8 +531,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  } catch (e) {  
  mostrarAlerta(e.message);  
  } finally {  
- btn.innerText = "â   
-Marcar Pagado Hoy"; btn.disabled = false;  
+ btn.innerText = "✅ Marcar Pagado Hoy"; btn.disabled = false;  
  }  
  }  
   
@@ -706,8 +705,7 @@ Marcar Pagado Hoy"; btn.disabled = false;
   
  const btnToggle = c.estado === 'Activo'  
  ? `<button onclick="cambiarEstadoColegio('${c.idColegio}', 'Inactivo')" class="bg-red-50 text-red-600 border border-red-200 text-[11px] font-bold px-2.5 py-2 rounded-xl hover:bg-red-100 transition">⛔ Suspender</button>`  
- : `<button onclick="cambiarEstadoColegio('${c.idColegio}', 'Activo')" class="bg-green-50 text-green-700 border border-green-200 text-[11px] font-bold px-2.5 py-2 rounded-xl hover:bg-green-100 transition">â   
-Reactivar</button>`;  
+ : `<button onclick="cambiarEstadoColegio('${c.idColegio}', 'Activo')" class="bg-green-50 text-green-700 border border-green-200 text-[11px] font-bold px-2.5 py-2 rounded-xl hover:bg-green-100 transition">✅ Reactivar</button>`;  
   
  return `  
  <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">  
@@ -2303,8 +2301,7 @@ Reactivar</button>`;
  if (cntPend > 0) {  
  lblResumen.innerHTML = `<span class="inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black px-2.5 py-1 rounded-full animate-pulse">⏳ ${cntPend} por aprobar</span> <span class="text-[10px] text-slate-500 font-bold">• ${cntAct} activos • ${cntApr} aprobados</span>`;  
  } else {  
- lblResumen.innerHTML = `<span class="text-[10px] text-slate-500 font-bold">â   
-Sin pendientes de aprobación • ${cntAct} activos • ${cntApr} aprobados</span>`;  
+ lblResumen.innerHTML = `<span class="text-[10px] text-slate-500 font-bold">✅ Sin pendientes de aprobación • ${cntAct} activos • ${cntApr} aprobados</span>`;  
  }  
  }  
   
@@ -2341,8 +2338,7 @@ Sin pendientes de aprobación • ${cntAct} activos • ${cntApr} aprobados</spa
  bordeCard = esWO ? "border-purple-300 ring-1 ring-purple-100" : "border-blue-200/80 opacity-95";  
  badgeEstado = esWO  
  ? '<span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-[10px] font-black">🏴 W.O. • APROBADO</span>'  
- : '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold">â   
-APROBADO</span>';  
+ : '<span class="bg-blue-100 text-blue-700 px-2 py-1 rounded text-[10px] font-bold">✅ APROBADO</span>';  
  marcadorHtml = `<div class="mt-2 inline-block bg-slate-800 text-white font-black text-xs px-3 py-1 rounded-lg">Final: ${e.golesPropio ?? 0} - ${e.golesRival ?? 0}${sufijoMarcador}</div>${parcialesTxt}`;  
  }  
  return `<div onclick="abrirDetalleEncuentro('${e.idEncuentro}')" class="bg-white rounded-xl shadow-sm border ${bordeCard} p-4 relative mb-3 cursor-pointer hover:shadow-md active:scale-[0.99] transition"><div class="flex justify-between items-start gap-2 mb-1"><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">vs Rival</p>${badgeEstado}</div><h3 class="font-black text-xl text-slate-800 uppercase leading-tight mb-2">${e.rival}</h3><div class="flex items-center text-xs font-bold text-slate-600 mb-1"><span class="mr-2 text-sm">📅</span> ${formatDate(e.fechaPartido)}</div><div class="flex items-center text-xs text-slate-500"><span class="mr-2 text-sm">🏟️</span> ${e.lugar}</div>${marcadorHtml}<p class="text-[10px] text-blue-600 font-bold mt-2 text-right">Tocar para ver detalle →</p></div>`;  
@@ -2410,15 +2406,13 @@ APROBADO</span>';
  : (esBasquet  
  ? `<div><label class="block text-[9px] font-bold text-amber-800 uppercase">Parciales por Cuarto (Ej. 18-14, 15-16)</label><input type="text" id="aprParciales" value="${d.parciales || ''}" class="w-full border border-amber-300 rounded-lg p-1.5 text-xs font-mono font-bold bg-white"></div>`  
  : `<input type="hidden" id="aprParciales" value="">`);  
- bloqueEstado = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2"><p class="text-xs font-black text-amber-800">â ³ Pendiente de AprobaciÃ³n del DT</p><p class="text-[11px] text-amber-900">Registrado por: <b>${d.padreRegistrador || 'No indicado'}</b></p>${esDT ? `<div class="grid grid-cols-2 gap-2 pt-2"><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblPropio}</label><input type="number" id="aprGolesPropio" value="${d.golesPropio}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblRival}</label><input type="number" id="aprGolesRival" value="${d.golesRival}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div></div>${inpParciales}<div><label class="block text-[9px] font-bold text-amber-800 uppercase">Incidencias / Observaciones</label><textarea id="aprIncidencias" rows="2" class="w-full border border-amber-300 rounded-lg p-2 text-xs bg-white">${d.incidencias || ''}</textarea></div><button id="btnAprobarPartido" onclick="aprobarEncuentro('${d.idEncuentro}')" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-xl text-xs shadow transition">â   
-Aprobar Partido Oficialmente</button>` : `<p class="text-lg font-black text-slate-800 text-center">Marcador: ${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}`}</div>`;  
+ bloqueEstado = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2"><p class="text-xs font-black text-amber-800">⏳ Pendiente de Aprobación del DT</p><p class="text-[11px] text-amber-900">Registrado por: <b>${d.padreRegistrador || 'No indicado'}</b></p>${esDT ? `<div class="grid grid-cols-2 gap-2 pt-2"><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblPropio}</label><input type="number" id="aprGolesPropio" value="${d.golesPropio}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div><div><label class="block text-[9px] font-bold text-amber-800 uppercase">${lblRival}</label><input type="number" id="aprGolesRival" value="${d.golesRival}" class="w-full border border-amber-300 rounded-lg p-1.5 text-center font-black text-lg bg-white"></div></div>${inpParciales}<div><label class="block text-[9px] font-bold text-amber-800 uppercase">Incidencias / Observaciones</label><textarea id="aprIncidencias" rows="2" class="w-full border border-amber-300 rounded-lg p-2 text-xs bg-white">${d.incidencias || ''}</textarea></div><button id="btnAprobarPartido" onclick="aprobarEncuentro('${d.idEncuentro}')" class="w-full bg-green-600 hover:bg-green-700 text-white font-black py-3 rounded-xl text-xs shadow transition">✅ Aprobar Partido Oficialmente</button>` : `<p class="text-lg font-black text-slate-800 text-center">Marcador: ${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}`}</div>`;  
  } else {  
  const wspAprob = construirLinkWhatsappResumenEncuentro_(d, d.golesPropio, d.golesRival, d.incidencias, d.parciales, d.eventos);  
  const btnGuardarCorr = esDT  
  ? `<div class="pt-1 space-y-2 text-left"><label class="block text-[9px] font-bold text-slate-300 uppercase">Observaciones / Corrección</label><textarea id="corrIncidencias" rows="2" class="w-full border border-slate-700 rounded-lg p-1.5 text-xs bg-slate-800 text-white">${d.incidencias || ''}</textarea><button type="button" id="btnGuardarCorreccionDT" onclick="guardarCorreccionEncuentroAprobado('${d.idEncuentro}')" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-black py-2.5 rounded-xl text-xs shadow transition">💾 Guardar Corrección de Eventos</button></div>`  
  : "";  
- bloqueEstado = `<div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-2.5"><span class="text-[10px] font-bold uppercase text-blue-300">â   
-Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}${d.padreRegistrador ? `<p class="text-[10px] text-slate-400 mt-1">Mesa de Control: ${d.padreRegistrador}</p>` : ''}<a id="lnkWspResumenAprobado" href="${wspAprob.url}" target="_blank" class="inline-flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-green-600 text-white font-black py-2 px-4 rounded-xl text-[11px] shadow transition mt-1">📲 Enviar Resumen por WhatsApp</a>${btnGuardarCorr}</div>`;  
+ bloqueEstado = `<div class="bg-slate-900 text-white rounded-xl p-4 text-center space-y-2.5"><span class="text-[10px] font-bold uppercase text-blue-300">✅ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPropio} - ${d.golesRival}${sufMarc}</p>${bloqueParcialesVer}${d.padreRegistrador ? `<p class="text-[10px] text-slate-400 mt-1">Mesa de Control: ${d.padreRegistrador}</p>` : ''}<a id="lnkWspResumenAprobado" href="${wspAprob.url}" target="_blank" class="inline-flex items-center justify-center gap-1.5 bg-[#25D366] hover:bg-green-600 text-white font-black py-2 px-4 rounded-xl text-[11px] shadow transition mt-1">📲 Enviar Resumen por WhatsApp</a>${btnGuardarCorr}</div>`;  
  }  
   
  const bloqueIncidencias = (d.estado === 'Cerrado/Aprobado' && d.incidencias) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs"><p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Incidencias</p><p class="text-slate-700">${d.incidencias}</p></div>` : '';  
@@ -2486,7 +2480,7 @@ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPr
  </div>`  
  : "";  
   
- body.innerHTML = `<div class="space-y-4"><div><div class="mb-1">${badgeDeporteHtml(d.deporte || 'FÃºtbol')}</div><p class="text-[10px] font-bold text-indigo-600 uppercase">${d.campeonato}</p><h4 class="text-xl font-black text-slate-800 uppercase">vs ${d.rival}</h4><p class="text-xs text-slate-500 font-bold">📅 ${formatDate(d.fechaPartido)} • 🏟️ ${d.lugar}</p></div>${bloqueEstado}${bloqueWalkoverDT}${bloqueIncidencias}${bloqueTardanzas}${seccionCronologia}<div><p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">👥 Plantel Convocado</p>${titulares.length > 0 ? `<div class="mb-2"><p class="text-[10px] font-bold text-green-700 mb-1">Titulares:</p>${titulares.map(c => chipJug(c, 'bg-green-100 text-green-800')).join('')}</div>` : ''}${banca.length > 0 ? `<div><p class="text-[10px] font-bold text-slate-500 mb-1">Banca / Convocados:</p>${banca.map(c => chipJug(c, 'bg-slate-100 text-slate-700')).join('')}</div>` : ''}</div></div>`;  
+ body.innerHTML = `<div class="space-y-4"><div><div class="mb-1">${badgeDeporteHtml(d.deporte || 'Fútbol')}</div><p class="text-[10px] font-bold text-indigo-600 uppercase">${d.campeonato}</p><h4 class="text-xl font-black text-slate-800 uppercase">vs ${d.rival}</h4><p class="text-xs text-slate-500 font-bold">📅 ${formatDate(d.fechaPartido)} • 🏟️ ${d.lugar}</p></div>${bloqueEstado}${bloqueWalkoverDT}${bloqueIncidencias}${bloqueTardanzas}${seccionCronologia}<div><p class="text-[10px] font-black text-slate-400 uppercase tracking-wider mb-1">👥 Plantel Convocado</p>${titulares.length > 0 ? `<div class="mb-2"><p class="text-[10px] font-bold text-green-700 mb-1">Titulares:</p>${titulares.map(c => chipJug(c, 'bg-green-100 text-green-800')).join('')}</div>` : ''}${banca.length > 0 ? `<div><p class="text-[10px] font-bold text-slate-500 mb-1">Banca / Convocados:</p>${banca.map(c => chipJug(c, 'bg-slate-100 text-slate-700')).join('')}</div>` : ''}</div></div>`;  
  if (puedeEditarDT) renderEventosEditablesDT();  
  } catch (e) { body.innerHTML = `<p class='text-center text-red-500 text-xs py-8'>Error: ${e.message}</p>`; }  
  }  
@@ -2725,8 +2719,7 @@ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPr
  if (body) {  
  body.innerHTML = `  
  <div class="space-y-4 text-center py-2">  
- <div class="w-14 h-14 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto text-2xl">â   
-</div>  
+ <div class="w-14 h-14 bg-green-100 text-green-700 rounded-full flex items-center justify-center mx-auto text-2xl">✅</div>  
  <div>  
  <h4 class="text-lg font-black text-slate-800">¡Encuentro Aprobado!</h4>  
  <p class="text-xs text-slate-500 mt-1">${data.mensaje}</p>  
@@ -2743,8 +2736,7 @@ Resultado Oficial Aprobado</span><p class="text-3xl font-black mt-1">${d.golesPr
  mostrarAlerta(data.mensaje);  
  cerrarDetalleEncuentro();  
  }  
- } catch (e) { mostrarAlerta(e.message); btn.innerText = "â   
-Aprobar Partido Oficialmente"; btn.disabled = false; }  
+ } catch (e) { mostrarAlerta(e.message); btn.innerText = "✅ Aprobar Partido Oficialmente"; btn.disabled = false; }  
  }  
   
  const periodoAsistenciaPorContenedor = {};  
@@ -2773,8 +2765,7 @@ Aprobar Partido Oficialmente"; btn.disabled = false; }
   
  const lineasFechas = fechas.length > 0  
  ? fechas.map(f => {  
- const icon = f.estado === 'Presente' ? 'â   
-Presente' : '❌ Falta';  
+ const icon = f.estado === 'Presente' ? '✅ Presente' : '❌ Falta';  
  return `• ${f.fecha}: ${icon}`;  
  }).join("\\n")  
  : "• Sin sesiones registradas en este periodo.";  
@@ -2960,8 +2951,7 @@ Presente' : '❌ Falta';
  document.getElementById("linkGenerado").value = `${URL_GITHUB}?token=${dataGuardar.token}`;  
  let nombres = []; document.querySelectorAll('.check-convocado:checked').forEach(chk => nombres.push(chk.nextElementSibling.querySelector('.font-bold').innerText));  
  const fd = (dateStr) => new Date(dateStr).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });  
- let msg = `${meta.icon} *CONVOCATORIA OFICIAL (${eq.deporte || 'FÃºtbol'})* ${meta.icon}\\n\\n*Rival:* ${rival}\\n*DÃa y Hora:* ${fd(fecha)}\\n*Hora de CitaciÃ³n:* ${fd(fechaConv)}\\n*Lugar:* ${lugar}\\n*Ref:* ${dir}\\n\\n*Jugadores Convocados:*\\n` + nombres.map(n => `â   
-${n}\\n`).join("") + `\\n*Necesitamos apoyo:* ¿Algún padre voluntario para llevar las estadísticas en la Mesa de Control? Responda a este mensaje para enviarle el link privado.`;  
+ let msg = `${meta.icon} *CONVOCATORIA OFICIAL (${eq.deporte || 'Fútbol'})* ${meta.icon}\\n\\n*Rival:* ${rival}\\n*Día y Hora:* ${fd(fecha)}\\n*Hora de Citación:* ${fd(fechaConv)}\\n*Lugar:* ${lugar}\\n*Ref:* ${dir}\\n\\n*Jugadores Convocados:*\\n` + nombres.map(n => `• ${n}\n`).join("") + `\\n*Necesitamos apoyo:* ¿Algún padre voluntario para llevar las estadísticas en la Mesa de Control? Responda a este mensaje para enviarle el link privado.`;  
  document.getElementById("btnWhatsAppGrupo").innerHTML = `<a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] text-white font-bold py-3 rounded-lg shadow-md hover:bg-green-600 transition">Enviar al Grupo WhatsApp</a>`;  
  } else throw new Error(dataGuardar.error || "Error al programar el partido.");  
  } catch (e) {  
@@ -3162,8 +3152,7 @@ ${n}\\n`).join("") + `\\n*Necesitamos apoyo:* ¿Algún padre voluntario para lle
  const ok = tiposSubidos.includes(normalizarTextoClient_(req));  
  if (ok) entregados++;  
  return ok  
- ? `<div class="flex items-center justify-between text-[11px] bg-green-50 border border-green-200 text-green-800 px-2.5 py-1.5 rounded-lg font-bold"><span>â   
-${req}</span><span class="text-[9px] uppercase">Entregado</span></div>`  
+ ? `<div class="flex items-center justify-between text-[11px] bg-green-50 border border-green-200 text-green-800 px-2.5 py-1.5 rounded-lg font-bold"><span>✅ ${req}</span><span class="text-[9px] uppercase">Entregado</span></div>`  
  : `<div class="flex items-center justify-between text-[11px] bg-red-50 border border-red-200 text-red-700 px-2.5 py-1.5 rounded-lg font-bold"><span>⚠️ ${req}</span><span class="text-[9px] uppercase">Falta</span></div>`;  
  }).join("");  
   
@@ -3792,8 +3781,7 @@ ${req}</span><span class="text-[9px] uppercase">Entregado</span></div>`
  <a id="btnWspAvisoPrevio" href="#" target="_blank" class="bg-amber-100 hover:bg-amber-200 text-amber-950 font-black py-2.5 px-2 rounded-xl text-[11px] text-center border border-amber-300 transition">🔔 Aviso 1 Día Antes</a>  
  <a id="btnWspAvisoVencido" href="#" target="_blank" class="bg-red-100 hover:bg-red-200 text-red-900 font-black py-2.5 px-2 rounded-xl text-[11px] text-center border border-red-300 transition">⚠️ Aviso Vencido</a>  
  </div>  
- <button id="btnRegistrarPagoSA" onclick="registrarPagoColegioSA()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl text-xs shadow transition">â   
-Marcar Pagado Hoy</button>  
+ <button id="btnRegistrarPagoSA" onclick="registrarPagoColegioSA()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-black py-3 rounded-xl text-xs shadow transition">✅ Marcar Pagado Hoy</button>  
  </div>  
  </div>  
  </div>  
@@ -3942,8 +3930,7 @@ Marcar Pagado Hoy</button>
  </div>  
   
  <div id="saExitoCrear" class="hidden space-y-4 text-center">  
- <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-2xl">â   
-</div>  
+ <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-2xl">✅</div>  
  <h4 class="font-black text-lg text-slate-800">¡Colegio Creado con Éxito!</h4>  
  <p id="saExitoResumen" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed"></p>  
  <div>  
@@ -4190,8 +4177,7 @@ Marcar Pagado Hoy</button>
  <button id="btnGuardarNuevoDTBackend" onclick="guardarNuevoDTBackend()" class="w-full bg-blue-600 text-white font-bold py-4 rounded-xl mt-4 hover:bg-blue-700 transition">Registrar Entrenador</button>  
  </div>  
  <div id="ndtExitoCrear" class="hidden space-y-4 text-center">  
- <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-2xl">â   
-</div>  
+ <div class="w-14 h-14 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto text-2xl">✅</div>  
  <h4 class="font-black text-lg text-slate-800">¡Entrenador Registrado!</h4>  
  <p id="ndtExitoResumen" class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 leading-relaxed"></p>  
  <div>  
@@ -4440,8 +4426,7 @@ Marcar Pagado Hoy</button>
  </button>  
  <button onclick="abrirModuloCoordinador('moduloJugadores')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">🏃‍♂️</span><span class="text-xs font-bold text-slate-700">Jugadores</span></button>  
  <button onclick="abrirModuloCoordinador('moduloEncuentros')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">📋</span><span class="text-xs font-bold text-slate-700">Encuentros</span></button>  
- <button onclick="abrirModuloCoordinador('moduloAsistencia')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">â   
-</span><span class="text-xs font-bold text-slate-700">Asistencia</span></button>  
+ <button onclick="abrirModuloCoordinador('moduloAsistencia')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">✅</span><span class="text-xs font-bold text-slate-700">Asistencia</span></button>  
  <button onclick="abrirModuloCoordinador('moduloDT')" class="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col items-center shadow-sm hover:bg-slate-50 transition"><span class="text-3xl mb-2">⚙️</span><span class="text-xs font-bold text-slate-700">Cambiar DT</span></button>  
  <button onclick="abrirModalEditarCategoriasSeleccion()" class="col-span-2 bg-white border border-amber-200 rounded-2xl p-3.5 flex items-center justify-between shadow-sm hover:bg-amber-50/40 transition">  
  <div class="flex items-center gap-3">  
@@ -4509,8 +4494,7 @@ Marcar Pagado Hoy</button>
  <span class="text-4xl">🏆</span>  
  </button>  
  <button onclick="abrirModuloProfe('profeRosterView')" class="bg-blue-50 border border-blue-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">👥</span><span class="text-sm font-bold text-blue-900 leading-tight">Seleccionados</span></button>  
- <button onclick="abrirModuloProfe('profeAsistenciaView')" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">â   
-</span><span class="text-sm font-bold text-amber-900 leading-tight">Tomar<br>Asistencia</span></button>  
+ <button onclick="abrirModuloProfe('profeAsistenciaView')" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">✅</span><span class="text-sm font-bold text-amber-900 leading-tight">Tomar<br>Asistencia</span></button>  
  <button onclick="abrirModuloProfe('profeEncuentrosView')" class="bg-green-50 border border-green-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span id="iconProfeEncuentros" class="text-4xl mb-3">⚽</span><span class="text-sm font-bold text-green-900 leading-tight">Partidos &<br>Convocatoria</span></button>  
  <button onclick="abrirModuloProfe('profeEstadisticasView')" class="bg-purple-50 border border-purple-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">📊</span><span class="text-sm font-bold text-purple-900 leading-tight">Ver<br>Estadísticas</span></button>  
  </div>  
@@ -4601,8 +4585,7 @@ Marcar Pagado Hoy</button>
   
  <div id="moduloAsistencia" class="hidden absolute top-0 left-0 w-full bg-gray-100 min-h-screen z-20">  
  <div class="bg-slate-800 text-white p-4 shadow-md sticky top-0 flex justify-between items-center z-30">  
- <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">â   
-</span> Asistencia</h2>  
+ <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">✅</span> Asistencia</h2>  
  <button onclick="cerrarModuloCoordinador('moduloAsistencia')" class="text-slate-300 font-bold hover:text-white">✕ Cerrar</button>  
  </div>  
  <div class="p-4"><div id="listaAsistenciaModulo" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden"></div></div>  
@@ -4657,8 +4640,7 @@ Marcar Pagado Hoy</button>
   
  <div id="profeAsistenciaView" class="hidden absolute top-0 left-0 w-full bg-gray-100 min-h-screen z-20">  
  <div class="bg-amber-500 text-white p-4 shadow-md sticky top-0 flex justify-between items-center z-30">  
- <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">â   
-</span> Tomar Asistencia</h2>  
+ <h2 class="font-bold text-lg flex items-center"><span class="mr-2 text-xl">✅</span> Tomar Asistencia</h2>  
  <button onclick="cerrarModuloProfe('profeAsistenciaView')" class="text-amber-100 font-bold hover:text-white">✕ Cerrar</button>  
  </div>  
  <div class="p-4">  
@@ -4686,8 +4668,7 @@ Marcar Pagado Hoy</button>
  <button type="button" data-filtro-enc="todos" onclick="setFiltroEstadoEncuentro('todos')" class="filtro-enc-btn text-[10px] font-black px-2.5 py-1.5 rounded-lg bg-slate-900 text-white shadow-sm transition">Todos</button>  
  <button type="button" data-filtro-enc="pendiente" onclick="setFiltroEstadoEncuentro('pendiente')" class="filtro-enc-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">⏳ Por aprobar</button>  
  <button type="button" data-filtro-enc="activo" onclick="setFiltroEstadoEncuentro('activo')" class="filtro-enc-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">🟢 Activos</button>  
- <button type="button" data-filtro-enc="aprobado" onclick="setFiltroEstadoEncuentro('aprobado')" class="filtro-enc-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">â   
-Aprobados</button>  
+ <button type="button" data-filtro-enc="aprobado" onclick="setFiltroEstadoEncuentro('aprobado')" class="filtro-enc-btn text-[10px] font-bold px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">✅ Aprobados</button>  
  </div>  
  </div>  
   
