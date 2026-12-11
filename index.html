@@ -296,7 +296,7 @@
   
  try {  
  const pinVal = (document.getElementById("pinLogin")?.value || "").trim();  
- const res = await fetch(`${URL_BACKEND}?action=iniciarSesion\&dni=${encodeURIComponent(dni)}\&pin=${encodeURIComponent(pinVal)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=iniciarSesion&dni=${encodeURIComponent(dni)}&pin=${encodeURIComponent(pinVal)}`);  
  const data = await res.json();  
  if (data.error) throw new Error(data.error);  
   
@@ -343,7 +343,7 @@
   
  function construirUrlWhatsapp_(telefono, mensaje, forzarNumeroDirecto) {  
  const encodedMsg = encodeURIComponent(mensaje || "");  
- const telLimpio = (telefono || "").toString().replace(/\\D/g, "");  
+ const telLimpio = (telefono || "").toString().replace(/\D/g, "");  
  if (forzarNumeroDirecto && telLimpio) {  
  const numFinal = telLimpio.length === 9 ? "51" + telLimpio : telLimpio;  
  return `https://wa.me/${numFinal}?text=${encodedMsg}`;  
@@ -354,20 +354,20 @@
  function generarLinkWspCredenciales(nombreColegio, nombreCoord, dniCoord, telCoord, idColegio, rolTxt, usarNumeroDirecto, pinCoord, esCambioPin) {  
  const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(idColegio)}`;  
  const rolFinal = rolTxt || "Coordinador Deportivo";  
- const lineaPin = pinCoord ? `🔐 *PIN de acceso:* ${pinCoord}\\n` : "";  
+ const lineaPin = pinCoord ? `🔐 *PIN de acceso:* ${pinCoord}\n` : "";  
  const titulo = esCambioPin ? "🔐 *ACTUALIZACIÓN DE PIN DE ACCESO* 🔐" : "🏆 *BIENVENIDO A LA PLATAFORMA DEPORTIVA ESCOLAR* 🏆";  
  const intro = esCambioPin  
- ? `Hola *${nombreCoord}*,\\nSe ha actualizado tu PIN de acceso para *${nombreColegio}*. Guárdalo en un lugar seguro:`  
- : `Hola *${nombreCoord}*,\\nYa se encuentra activo tu acceso para *${nombreColegio}*. Guarde estos datos:`;  
- const msg = `${titulo}\\n\\n${intro}\\n\\n🌐 *Web de ingreso:* ${urlColegio}\\n🔑 *Usuario (DNI):* ${dniCoord}\\n${lineaPin}👔 *Rol:* ${rolFinal}\\n\\nIngresa con tu DNI y PIN. Cualquier consulta estamos a su disposición.`;  
+ ? `Hola *${nombreCoord}*,\nSe ha actualizado tu PIN de acceso para *${nombreColegio}*. Guárdalo en un lugar seguro:`  
+ : `Hola *${nombreCoord}*,\nYa se encuentra activo tu acceso para *${nombreColegio}*. Guarde estos datos:`;  
+ const msg = `${titulo}\n\n${intro}\n\n🌐 *Web de ingreso:* ${urlColegio}\n🔑 *Usuario (DNI):* ${dniCoord}\n${lineaPin}👔 *Rol:* ${rolFinal}\n\nIngresa con tu DNI y PIN. Cualquier consulta estamos a su disposición.`;  
  return construirUrlWhatsapp_(telCoord, msg, Boolean(usarNumeroDirecto));  
  }  
   
  function generarLinkWspDT(nombreDT, dniDT, telDT, nombreEquipo, deporte, usarNumeroDirecto, pinDT, esCambioPin) {  
  const urlColegio = `${URL_WEB_APP}?colegio=${encodeURIComponent(estadoGlobal.idColegio)}`;  
  const meta = META_DEPORTE[deporte] || META_DEPORTE["Fútbol"];  
- const lineaEquipo = nombreEquipo ? `${meta.icon} *Equipo asignado (${deporte || 'Fútbol'}):* ${nombreEquipo}\\n` : "";  
- const lineaPin = pinDT ? `🔐 *PIN de acceso:* ${pinDT}\\n` : "";  
+ const lineaEquipo = nombreEquipo ? `${meta.icon} *Equipo asignado (${deporte || 'Fútbol'}):* ${nombreEquipo}\n` : "";  
+ const lineaPin = pinDT ? `🔐 *PIN de acceso:* ${pinDT}\n` : "";  
  const titulo = esCambioPin ? "🔐 *ACTUALIZACIÓN DE PIN DE ACCESO* 🔐" : "🏆 *ACCESO A LA PLATAFORMA DEPORTIVA* 🏆";  
  const intro = esCambioPin  
  ? `Hola profe *${nombreDT}*,  
@@ -542,7 +542,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  document.getElementById('modalCuadroControlColegio').classList.replace('hidden', 'flex');  
   
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerCuadroControlColegio\&idColegio=${encodeURIComponent(idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerCuadroControlColegio&idColegio=${encodeURIComponent(idColegio)}`);  
  const d = await res.json();  
  if (d.error) throw new Error(d.error);  
   
@@ -708,17 +708,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  : `<button onclick="cambiarEstadoColegio('${c.idColegio}', 'Activo')" class="bg-green-50 text-green-700 border border-green-200 text-[11px] font-bold px-2.5 py-2 rounded-xl hover:bg-green-100 transition">✅ Reactivar</button>`;  
   
  return `  
- <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">  
- <div class="flex items-center justify-between">  
- <p class="text-xs font-black text-slate-800 uppercase">🏅 Deportes Asignados al DT</p>  
- <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">Multimes</span>  
- </div>  
- <p class="text-[11px] text-slate-500">Marca los deportes en los que entrena este DT (por ejemplo, añadir un nuevo deporte en julio) para que aparezca en el selector de ese deporte.</p>  
- <div id="edtContenedorDeportesDT" class="grid grid-cols-2 gap-1.5"></div>  
- <button type="button" id="btnGuardarDeportesDT" onclick="guardarDeportesDTActual()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs shadow transition">💾 Guardar Deportes del DT</button>  
- </div>  
-  
- <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">  
+ <div class="bg-white rounded-2xl shadow-md ${bordeCardCls} p-4 mb-4" style="border-left-color: ${bordeColorStyle}">  
  <div class="flex justify-between items-start gap-2 mb-2">  
  <div class="flex items-center gap-3">  
  <img src="${c.logoUrl}" class="w-10 h-10 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0">  
@@ -1123,7 +1113,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  cont.innerHTML = "<p class='text-center text-slate-500 my-10 animate-pulse'>Cargando disciplinas...</p>";  
   
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerPanelCoordinador\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}\&dni=${encodeURIComponent(estadoGlobal.dniLogueado)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerPanelCoordinador&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}&dni=${encodeURIComponent(estadoGlobal.dniLogueado)}`);  
  const data = await res.json();  
  estadoGlobal.seleccionesCoordinador = data.selecciones || [];  
  estadoGlobal.categoriasBaseColegio = data.categoriasBase || ['1ro Secundaria', '2do Secundaria', '3ro Secundaria', '4to Secundaria', '5to Secundaria'];  
@@ -1254,7 +1244,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const cont = document.getElementById('cgListaCoords');  
  cont.innerHTML = "<p class='text-xs text-slate-400 text-center py-4 animate-pulse'>Cargando coordinadores...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerCoordinadoresColegio\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerCoordinadoresColegio&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const data = await res.json();  
  coordinadoresColegioActual = data.coordinadores || [];  
  renderListaCoordinadoresModal(  
@@ -1482,6 +1472,8 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (btnWsp) {  
  btnWsp.href = generarLinkWspDT(nombreFinal, dniFinal, telFinal, eq.nombreEquipo || '', eq.deporte || estadoGlobal.deporteActivoCoord || 'Fútbol', false, pinFinal, true);  
  }  
+ renderEditorDeportesDT_();  
+ }  
   
  function renderEditorDeportesDT_() {  
  const cont = document.getElementById("edtContenedorDeportesDT");  
@@ -1540,8 +1532,6 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  }  
  }  
   
- }  
-  
  async function cambiarPinDTActual() {  
  const dniSel = document.getElementById("selNuevoDT")?.value || "";  
  const eq = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado) || {};  
@@ -1584,7 +1574,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (lblDep) lblDep.innerText = depActivo ? `Filtrado por: ${depActivo}` : "Todos los deportes";  
  sel.innerHTML = "<option value=''>Cargando profesores...</option>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerProfesores\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}${depActivo ? `\&deporte=${encodeURIComponent(depActivo)}` : ''}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerProfesores&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}${depActivo ? `&deporte=${encodeURIComponent(depActivo)}` : ''}`);  
  const data = await res.json();  
  profesoresColegio = data.profesores || [];  
  const eqAct = estadoGlobal.seleccionesCoordinador.find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado) || {};  
@@ -1634,7 +1624,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  contenedor.innerHTML = "<p class='col-span-2 text-center text-slate-500 animate-pulse my-10'>Cargando plantilla...</p>";  
  try {  
  const eqInfo = getEquipoActivoProfesor();  
- const res = await fetch(`${URL_BACKEND}?action=obtenerRoster\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&grados=${encodeURIComponent(eqInfo.categoria || '')}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerRoster&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&grados=${encodeURIComponent(eqInfo.categoria || '')}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const data = await res.json();  
  const sels = ordenarPorCamiseta(data.seleccionados || []);  
  const disps = ordenarPorCamiseta(data.disponibles || []);  
@@ -1659,9 +1649,14 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
   
  async function cargarMenuProfesor() {  
  document.getElementById("profesorMainView").classList.remove("hidden");  
+ const btnVolCoord = document.getElementById("btnVolverModoCoord");  
+ if (btnVolCoord) {  
+ if (estadoGlobal.rol === 'Coordinador' || estadoGlobal.rol === 'Coordinador_Deporte') btnVolCoord.classList.remove("hidden");  
+ else btnVolCoord.classList.add("hidden");  
+ }  
  document.getElementById("contenedorEquiposProfesor").innerHTML = "<p class='text-center text-slate-500 my-10 animate-pulse'>Cargando sus equipos...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerEquipos\&dni=${encodeURIComponent(estadoGlobal.dniLogueado)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerEquipos&dni=${encodeURIComponent(estadoGlobal.dniLogueado)}`);  
  const data = await res.json();  
  estadoGlobal.equiposProfesor = data.datos || [];  
  if (estadoGlobal.equiposProfesor.length === 0) { document.getElementById("contenedorEquiposProfesor").innerHTML = "<p class='text-center text-slate-500 my-10'>No tiene equipos asignados aún.</p>"; return; }  
@@ -1780,7 +1775,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const btnFicha = document.getElementById('dtjBtnAbrirFicha');  
  btnFicha.onclick = () => {  
  cerrarDetalleTiempoJugador();  
- abrirFichaJugadorModal(j.dni, estadoGlobal.rol === 'Profesor');  
+ abrirFichaJugadorModal(j.dni, true);  
  };  
   
  document.getElementById('modalDetalleTiempoJugador').classList.replace('hidden', 'flex');  
@@ -2000,7 +1995,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  try {  
  const prev = dashboardEstadoPorContenedor[contenedorID] || {};  
  const campParam = idCampeonatoFiltro !== undefined ? idCampeonatoFiltro : (prev.idCampeonato || '');  
- const url = `${URL_BACKEND}?action=obtenerDashboardEquipo\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}${campParam ? `\&idCampeonato=${encodeURIComponent(campParam)}` : ''}`;  
+ const url = `${URL_BACKEND}?action=obtenerDashboardEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}${campParam ? `&idCampeonato=${encodeURIComponent(campParam)}` : ''}`;  
  const res = await fetch(url);  
  const data = await res.json();  
  if (data.error) throw new Error(data.error);  
@@ -2019,7 +2014,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const cont = document.getElementById("listaCampeonatosProfe");  
  cont.innerHTML = "<p class='text-center text-slate-500 my-10 animate-pulse'>Cargando campeonatos...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerCampeonatosEquipo\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerCampeonatosEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const data = await res.json();  
  const dep = data.deporte || "Fútbol";  
  campeonatosActual = { participaciones: data.participaciones || [], disponibles: data.disponibles || [] };  
@@ -2103,7 +2098,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  grid.innerHTML = "<p class='col-span-2 text-center text-slate-500 my-10 animate-pulse'>Cargando plantilla...</p>";  
  try {  
  const eqInfo = getEquipoActivoProfesor();  
- const res = await fetch(`${URL_BACKEND}?action=obtenerRoster\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&grados=${encodeURIComponent(eqInfo.categoria)}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerRoster&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&grados=${encodeURIComponent(eqInfo.categoria)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const data = await res.json();  
  rosterActual = {  
  seleccionados: ordenarPorCamiseta(data.seleccionados || []),  
@@ -2176,7 +2171,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (base64FotoNuevo) formData.append('fotoBase64', base64FotoNuevo);  
  const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });  
  const data = JSON.parse(await res.text());  
- if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalNuevoJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al registrar.");  
+ if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalNuevoJugador(); if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al registrar.");  
  } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "Registrar y Agregar"; btn.disabled = false; }  
  }  
   
@@ -2215,7 +2210,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (base64FotoEditar) formData.append('fotoBase64', base64FotoEditar);  
  const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });  
  const data = JSON.parse(await res.text());  
- if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al actualizar.");  
+ if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al actualizar.");  
  } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "💾 Guardar Cambios"; btn.disabled = false; }  
  }  
   
@@ -2228,7 +2223,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  formData.append('dni', document.getElementById('ejDni').value); formData.append('motivo', detalle ? `${motivoSel}: ${detalle}` : motivoSel);  
  const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });  
  const data = JSON.parse(await res.text());  
- if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.rol === 'Profesor') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al quitar jugador.");  
+ if (data.exito) { mostrarAlerta(data.mensaje); cerrarModalEditarJugador(); if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe(); else cargarModuloJugadores(); } else throw new Error(data.error || "Error al quitar jugador.");  
  } catch (e) { mostrarAlerta(e.message); } finally { btn.innerText = "Confirmar Retiro"; btn.disabled = false; }  
  }  
   
@@ -2247,7 +2242,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  formData.append('dni', dni); formData.append('camiseta', camiseta);  
  const res = await fetch(URL_BACKEND, { method: 'POST', body: formData });  
  const data = JSON.parse(await res.text());  
- if (data.exito) { btn.innerText = "✓ Listo"; btn.classList.replace('bg-blue-100', 'bg-green-100'); btn.classList.replace('text-blue-700', 'text-green-700'); if (estadoGlobal.rol === 'Profesor') await cargarRosterProfe(); else await cargarModuloJugadores(); abrirModalAgregarExistente(); } else { btn.innerText = "+ Sumar"; btn.disabled = false; }  
+ if (data.exito) { btn.innerText = "✓ Listo"; btn.classList.replace('bg-blue-100', 'bg-green-100'); btn.classList.replace('text-blue-700', 'text-green-700'); if (estadoGlobal.modoVistaDual === 'DT') await cargarRosterProfe(); else await cargarModuloJugadores(); abrirModalAgregarExistente(); } else { btn.innerText = "+ Sumar"; btn.disabled = false; }  
  } catch (e) { btn.innerText = "+ Sumar"; btn.disabled = false; }  
  }  
   
@@ -2361,7 +2356,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const contenedor = document.getElementById(contenedorID);  
  contenedor.innerHTML = "<p class='text-center text-slate-500 animate-pulse my-10'>Cargando partidos...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerEncuentrosEquipoCoordinador\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerEncuentrosEquipoCoordinador&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
  const data = await res.json();  
  if (!data.encuentros || data.encuentros.length === 0) {  
  encuentrosCacheActual = [];  
@@ -2380,7 +2375,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  body.innerHTML = "<p class='text-center text-slate-500 py-10 animate-pulse text-xs'>Cargando detalle del partido...</p>";  
  modal.classList.replace("hidden", "flex");  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerDetalleEncuentro\&idEncuentro=${encodeURIComponent(idEncuentro)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerDetalleEncuentro&idEncuentro=${encodeURIComponent(idEncuentro)}`);  
  const d = await res.json();  
  if (d.error) throw new Error(d.error);  
  detalleEncuentroActual = d;  
@@ -2417,10 +2412,10 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
   
  const bloqueIncidencias = (d.estado === 'Cerrado/Aprobado' && d.incidencias) ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs"><p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Incidencias</p><p class="text-slate-700">${d.incidencias}</p></div>` : '';  
  const titulares = (d.convocados || []).filter(c => c.rol === 'Titular'), banca = (d.convocados || []).filter(c => c.rol !== 'Titular');  
- const mostrarTiempoChip = (d.estado === 'Cerrado/Aprobado' || (Number(c.tiempoJugado) || 0) > 0);  
  const chipJug = (c, color) => {  
  const tVal = Number(c.tiempoJugado) || 0;  
  const suf = c.unidadTiempo === 'sets' ? 's' : "'";  
+ const mostrarTiempoChip = (d.estado === 'Cerrado/Aprobado' || tVal > 0);  
  const badgeMin = mostrarTiempoChip ? ` <span class="ml-1 bg-black/10 px-1.5 py-0.2 rounded font-mono font-black">${tVal}${suf}</span>` : "";  
  return `<span class="inline-flex items-center ${color} text-[10px] font-bold px-2 py-1 rounded-lg mr-1 mb-1">#${c.camiseta} ${c.nombre}${badgeMin}</span>`;  
  };  
@@ -2434,7 +2429,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  ? `<option value="Punto_2">🏀 Canasta 2 pts</option><option value="Punto_3">🎯 Triple 3 pts</option><option value="Punto_1">🆓 Tiro Libre 1 pt</option><option value="Asistencia">👟 Asistencia</option><option value="Rebote">📥 Rebote</option><option value="Robo">👐 Robo</option><option value="Tapon">🚫 Tapón</option><option value="Falta">⚠️ Falta</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`  
  : (esHandball  
  ? `<option value="Gol">🤾 Gol</option><option value="Asistencia">👟 Asist.</option><option value="Atajada">🧤 Atajada</option><option value="Exclusion_2m">⏱️ Exclusión 2'</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Azul">🟦 Azul</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`  
- : `<option value="Gol">⚽ Gol</option><option value="Asistencia">👟 Asist.</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`));  
+ : (d.deporte === 'Futsal' ? `<option value="Gol">🥅 Gol</option><option value="Asistencia">👟 Asist.</option><option value="Falta">⚠️ Falta</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>` : `<option value="Gol">⚽ Gol</option><option value="Asistencia">👟 Asist.</option><option value="Amarilla">🟨 Amarilla</option><option value="Roja">🟥 Roja</option><option value="Entra">⬆️ Entra</option><option value="Sale">⬇️ Sale</option><option value="Tardanza">⏰ Tardanza (Llegó tarde)</option>`)));  
  const defMin = esVoley ? "S1 1-0" : (esBasquet ? "1C 1'" : "1T 1'");  
  seccionCronologia = `<div><p class="text-[10px] font-black text-amber-700 uppercase tracking-wider mb-1">✏️ Revisar / Corregir Eventos (Antes de aprobar)</p><div id="listaEventosEditables" class="bg-white border border-slate-200 rounded-xl p-2 space-y-2 mb-2"></div><div class="bg-slate-50 border border-slate-200 rounded-xl p-2 space-y-1.5"><p class="text-[10px] font-bold text-slate-500 uppercase">+ Agregar evento faltante</p><div class="grid grid-cols-3 gap-1.5"><input type="text" id="nuevoEvMin" placeholder="${defMin}" value="${defMin}" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white"><select id="nuevoEvTipo" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white">${optsTiposHtml}</select><select id="nuevoEvDni" class="border border-slate-300 rounded-lg p-1.5 text-[11px] font-bold bg-white">${optsJug}</select></div><button onclick="agregarEventoDT()" class="w-full bg-slate-800 text-white text-[11px] font-bold py-1.5 rounded-lg hover:bg-slate-900 transition">+ Añadir a la lista</button></div></div>`;  
  } else {  
@@ -2497,7 +2492,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  ? ["Punto_2", "Punto_3", "Punto_1", "Asistencia", "Rebote", "Robo", "Tapon", "Falta", "Entra", "Sale", "Tardanza"]  
  : (esHandball  
  ? ["Gol", "Asistencia", "Atajada", "Exclusion_2m", "Amarilla", "Roja", "Azul", "Entra", "Sale", "Tardanza"]  
- : ["Gol", "Asistencia", "Amarilla", "Roja", "Entra", "Sale", "Tardanza"]));  
+ : (detalleEncuentroActual.deporte === 'Futsal' ? ["Gol", "Asistencia", "Falta", "Amarilla", "Roja", "Entra", "Sale", "Tardanza"] : ["Gol", "Asistencia", "Amarilla", "Roja", "Entra", "Sale", "Tardanza"])));  
  const convocados = detalleEncuentroActual.convocados || [];  
  cont.innerHTML = eventosEditables.map((ev, idx) => `<div class="flex items-center gap-1.5 bg-slate-50 p-1.5 rounded-lg border border-slate-200"><input type="text" value="${ev.minuto}" onchange="actualizarEventoDT(${idx}, 'minuto', this.value)" class="w-16 border border-slate-300 rounded px-1 py-1 text-[10px] font-mono font-bold text-center bg-white"><select onchange="actualizarEventoDT(${idx}, 'tipo', this.value)" class="border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white">${tipos.map(t => `<option value="${t}" ${t === ev.tipo ? 'selected' : ''}>${t}</option>`).join('')}</select><select onchange="actualizarEventoDT(${idx}, 'dni', this.value)" class="flex-1 min-w-0 border border-slate-300 rounded px-1 py-1 text-[10px] font-bold bg-white truncate">${convocados.map(c => `<option value="${c.dni}" ${c.dni == ev.dni ? 'selected' : ''}>#${c.camiseta} ${c.nombre}</option>`).join('')}</select><button onclick="eliminarEventoDT(${idx})" class="bg-red-100 text-red-600 font-bold text-[10px] px-2 py-1 rounded hover:bg-red-200">✕</button></div>`).join("");  
  }  
@@ -2633,29 +2628,29 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  return `• #${c.camiseta} ${c.nombre}${rolTag}: *${tVal}${suf}*`;  
  });  
   
- let msg = `${meta.icon} *RESUMEN OFICIAL DEL ENCUENTRO (${dep.toUpperCase()})* ${meta.icon}\\n\\n`;  
- msg += `🏫 *Selección:* ${nomEquipo}\\n`;  
- if (d.campeonato) msg += `🏆 *Torneo:* ${d.campeonato}\\n`;  
- msg += `⚔️ *Rival:* vs ${d.rival || "Rival"}\\n`;  
- if (fd) msg += `📅 *Fecha:* ${fd}\\n`;  
- msg += `📊 *Resultado:* ${resultadoTxt} — *${nGp} - ${nGr}${sufMarc}*\\n`;  
- if (parcFinal) msg += `📋 *Parciales:* ${parcFinal}\\n`;  
+ let msg = `${meta.icon} *RESUMEN OFICIAL DEL ENCUENTRO (${dep.toUpperCase()})* ${meta.icon}\n\n`;  
+ msg += `🏫 *Selección:* ${nomEquipo}\n`;  
+ if (d.campeonato) msg += `🏆 *Torneo:* ${d.campeonato}\n`;  
+ msg += `⚔️ *Rival:* vs ${d.rival || "Rival"}\n`;  
+ if (fd) msg += `📅 *Fecha:* ${fd}\n`;  
+ msg += `📊 *Resultado:* ${resultadoTxt} — *${nGp} - ${nGr}${sufMarc}*\n`;  
+ if (parcFinal) msg += `📋 *Parciales:* ${parcFinal}\n`;  
   
  if (tiempoLineas.length > 0) {  
  const tituloTiempo = esVoley ? "🏐 *Sets jugados por convocado:*" : "⏱️ *Minutos jugados por convocado:*";  
- msg += `\\n${tituloTiempo}\\n${tiempoLineas.join("\\n")}\\n`;  
+ msg += `\n${tituloTiempo}\n${tiempoLineas.join("\n")}\n`;  
  }  
   
  if (destLineas.length > 0) {  
- msg += `\\n*Incidencias / Jugadas destacadas:*\\n${destLineas.join("\\n")}\\n`;  
+ msg += `\n*Incidencias / Jugadas destacadas:*\n${destLineas.join("\n")}\n`;  
  }  
  if (tardLineas.length > 0) {  
- msg += `\\n⏰ *Llegadas tarde:*\\n${tardLineas.join("\\n")}\\n`;  
+ msg += `\n⏰ *Llegadas tarde:*\n${tardLineas.join("\n")}\n`;  
  }  
  if (incFinal) {  
- msg += `\\n📝 *Observaciones:* ${incFinal}\\n`;  
+ msg += `\n📝 *Observaciones:* ${incFinal}\n`;  
  }  
- msg += `\\n¡Gracias padres y familias por el apoyo!`;  
+ msg += `\n¡Gracias padres y familias por el apoyo!`;  
   
  return {  
  mensaje: msg,  
@@ -2767,20 +2762,20 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  ? fechas.map(f => {  
  const icon = f.estado === 'Presente' ? '✅ Presente' : '❌ Falta';  
  return `• ${f.fecha}: ${icon}`;  
- }).join("\\n")  
+ }).join("\n")  
  : "• Sin sesiones registradas en este periodo.";  
   
- return `${meta.icon} *REPORTE DE ASISTENCIA A ENTRENAMIENTOS* ${meta.icon}\\n\\n` +  
- `${saludo}\\nLe compartimos el registro de asistencia de *${alumno.nombreCompleto || alumno.nombre}* en la selección *${st.nombreEquipo}* (${st.deporte}).\\n\\n` +  
- `📅 *Periodo:* ${perTxt}\\n` +  
- `📊 *Asistencia:* *${alumno.presentes}/${alumno.totalAsistencias}* clases (*${pctTxt}*)\\n` +  
- `⚠️ *Faltas:* ${alumno.faltas ?? Math.max(0, (alumno.totalAsistencias || 0) - (alumno.presentes || 0))}\\n\\n` +  
- `🗓️ *Detalle por fecha:*\\n${lineasFechas}\\n\\n` +  
+ return `${meta.icon} *REPORTE DE ASISTENCIA A ENTRENAMIENTOS* ${meta.icon}\n\n` +  
+ `${saludo}\nLe compartimos el registro de asistencia de *${alumno.nombreCompleto || alumno.nombre}* en la selección *${st.nombreEquipo}* (${st.deporte}).\n\n` +  
+ `📅 *Periodo:* ${perTxt}\n` +  
+ `📊 *Asistencia:* *${alumno.presentes}/${alumno.totalAsistencias}* clases (*${pctTxt}*)\n` +  
+ `⚠️ *Faltas:* ${alumno.faltas ?? Math.max(0, (alumno.totalAsistencias || 0) - (alumno.presentes || 0))}\n\n` +  
+ `🗓️ *Detalle por fecha:*\n${lineasFechas}\n\n` +  
  `¡Gracias por su compromiso y acompañamiento!`;  
  }  
   
  function actualizarEnlaceWspAsistenciaModal_() {  
- const telRaw = (document.getElementById('wspAsistTelInput')?.value || '').replace(/\\D/g, '');  
+ const telRaw = (document.getElementById('wspAsistTelInput')?.value || '').replace(/\D/g, '');  
  const msg = document.getElementById('wspAsistMensajeTxt')?.value || '';  
  const btnEnviar = document.getElementById('btnEnviarWspAsistenciaAlumno');  
  let numFinal = telRaw;  
@@ -2818,7 +2813,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
   
  contenedor.innerHTML = "<p class='text-center text-slate-500 animate-pulse my-8 text-xs'>Calculando asistencia...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerAsistenciaEquipo\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&periodo=${encodeURIComponent(periodoSel)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerAsistenciaEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&periodo=${encodeURIComponent(periodoSel)}`);  
  const data = await res.json();  
  const lista = data.asistencias || [];  
  const meses = data.mesesDisponibles || [];  
@@ -2862,7 +2857,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  contenedor.innerHTML = "<p class='text-center text-slate-500 my-10 animate-pulse'>Cargando jugadores...</p>";  
  document.getElementById("fechaAsistencia").valueAsDate = new Date();  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerJugadoresEquipo\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerJugadoresEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
  const data = await res.json();  
  if (!data.jugadores || data.jugadores.length === 0) { contenedor.innerHTML = "<p class='text-center text-slate-500 my-10'>Primero debe agregar jugadores en Seleccionados.</p>"; return; }  
  contenedor.innerHTML = data.jugadores.map(j => `<div class="flex items-center justify-between p-3 border-b border-slate-100" data-dni="${j.dni}"><div class="flex items-center gap-3"><img src="${j.fotoUrl}" class="w-10 h-10 rounded-full object-cover"><div><p class="font-bold text-slate-800 text-sm leading-tight">${j.nombre}</p><p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">${j.grado}</p></div></div><div class="flex gap-2"><button onclick="marcarAsistencia(this, 'Presente')" class="btn-asist bg-green-500 text-white font-bold px-3 py-1 rounded shadow-sm text-xs w-12 opacity-100 transition">P</button><button onclick="marcarAsistencia(this, 'Falta')" class="btn-asist bg-slate-200 text-slate-500 font-bold px-3 py-1 rounded shadow-sm text-xs w-12 opacity-50 transition hover:opacity-100">F</button></div><input type="hidden" class="estado-asistencia-input" value="Presente"></div>`).join("");  
@@ -2909,7 +2904,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  estadoGlobal.dnisConvocados = []; document.getElementById("contadorConvocados").innerText = "0";  
  ['txtRival', 'txtFecha', 'txtFechaConvocatoria', 'txtLugar', 'txtDireccion'].forEach(id => document.getElementById(id).value = "");  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerDatosProgramacion\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerDatosProgramacion&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const data = await res.json();  
  const campsDisp = data.campeonatos || [];  
  document.getElementById("selCampeonato").innerHTML = (campsDisp.length > 0 ? "<option value=''>Seleccione Campeonato...</option>" : "<option value=''>Sin campeonatos inscritos en esta selección</option>") + campsDisp.map(c => `<option value="${c.id}">${c.nombre}</option>`).join("");  
@@ -2951,7 +2946,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  document.getElementById("linkGenerado").value = `${URL_GITHUB}?token=${dataGuardar.token}`;  
  let nombres = []; document.querySelectorAll('.check-convocado:checked').forEach(chk => nombres.push(chk.nextElementSibling.querySelector('.font-bold').innerText));  
  const fd = (dateStr) => new Date(dateStr).toLocaleString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });  
- let msg = `${meta.icon} *CONVOCATORIA OFICIAL (${eq.deporte || 'Fútbol'})* ${meta.icon}\\n\\n*Rival:* ${rival}\\n*Día y Hora:* ${fd(fecha)}\\n*Hora de Citación:* ${fd(fechaConv)}\\n*Lugar:* ${lugar}\\n*Ref:* ${dir}\\n\\n*Jugadores Convocados:*\\n` + nombres.map(n => `• ${n}\n`).join("") + `\\n*Necesitamos apoyo:* ¿Algún padre voluntario para llevar las estadísticas en la Mesa de Control? Responda a este mensaje para enviarle el link privado.`;  
+ let msg = `${meta.icon} *CONVOCATORIA OFICIAL (${eq.deporte || 'Fútbol'})* ${meta.icon}\n\n*Rival:* ${rival}\n*Día y Hora:* ${fd(fecha)}\n*Hora de Citación:* ${fd(fechaConv)}\n*Lugar:* ${lugar}\n*Ref:* ${dir}\n\n*Jugadores Convocados:*\n` + nombres.map(n => `• ${n}\n`).join("") + `\n*Necesitamos apoyo:* ¿Algún padre voluntario para llevar las estadísticas en la Mesa de Control? Responda a este mensaje para enviarle el link privado.`;  
  document.getElementById("btnWhatsAppGrupo").innerHTML = `<a href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] text-white font-bold py-3 rounded-lg shadow-md hover:bg-green-600 transition">Enviar al Grupo WhatsApp</a>`;  
  } else throw new Error(dataGuardar.error || "Error al programar el partido.");  
  } catch (e) {  
@@ -2989,7 +2984,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const eqSel = (estadoGlobal.seleccionesCoordinador || []).find(s => s.idEquipo === estadoGlobal.idEquipoSeleccionado)  
  || (estadoGlobal.equiposProfesor || []).find(e => e.idEquipo === estadoGlobal.idEquipoSeleccionado);  
  const catStr = eqSel ? eqSel.categoria : '';  
- const resR = await fetch(`${URL_BACKEND}?action=obtenerRoster\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}\&grados=${encodeURIComponent(catStr)}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
+ const resR = await fetch(`${URL_BACKEND}?action=obtenerRoster&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}&grados=${encodeURIComponent(catStr)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}`);  
  const dataR = await resR.json();  
  const allR = [...(dataR.seleccionados || []), ...(dataR.disponibles || [])];  
  const found = allR.find(x => x.dni.toString().trim() === dStr);  
@@ -3062,7 +3057,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  const file = event.target.files[0];  
  if (!file) return;  
  const lbl = document.getElementById('fjNombreArchivoLbl');  
- const esImagen = (file.type || '').startsWith('image/') || /\\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name || '');  
+ const esImagen = (file.type || '').startsWith('image/') || /\.(jpe?g|png|webp|heic|bmp)$/i.test(file.name || '');  
   
  // Permitir imágenes de hasta 20 MB (se comprimen automáticamente en el navegador) y PDFs/Docs de hasta 10 MB  
  const maxRawBytes = esImagen ? (20 * 1024 * 1024) : (10 * 1024 * 1024);  
@@ -3088,7 +3083,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  finalBytes = Math.round((compressed.length * 3) / 4);  
  }  
  const finalKb = Math.max(1, Math.round(finalBytes / 1024));  
- const nombreJpg = (file.name || 'documento').replace(/\\.[^/.]+$/, '') + '.jpg';  
+ const nombreJpg = (file.name || 'documento').replace(/\.[^/.]+$/, '') + '.jpg';  
  docAdjuntoActual = {  
  base64: compressed,  
  nombreArchivo: nombreJpg,  
@@ -3117,7 +3112,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  }  
   
  function normalizarTextoClient_(str) {  
- return (str || '').toString().toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").replace(/[^a-z0-9]/g, "");  
+ return (str || '').toString().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");  
  }  
   
  function renderChecklistRequisitosFicha_(requeridos, docs) {  
@@ -3186,7 +3181,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  cont.innerHTML = "<p class='text-center text-slate-400 text-xs py-4 animate-pulse'>Cargando documentos...</p>";  
  if (contSem) contSem.innerHTML = "<p class='text-center text-slate-400 text-[11px] py-2 animate-pulse'>Verificando requisitos...</p>";  
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerDocumentosJugador\&dni=${encodeURIComponent(dni)}\&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado || '')}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerDocumentosJugador&dni=${encodeURIComponent(dni)}&idColegio=${encodeURIComponent(estadoGlobal.idColegio)}&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado || '')}`);  
  const data = await res.json();  
  const docs = data.documentos || [];  
  const requeridos = data.requeridos || rosterActual.docsRequeridos || ["Ficha de Inscripción", "Examen Médico", "Autorización de Padres"];  
@@ -3258,7 +3253,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  document.getElementById('fjNombreArchivoLbl').innerText = "Seleccionar PDF, foto o documento (imágenes se comprimen auto)";  
  mostrarAlerta(data.mensaje || "Documento guardado.");  
  await refrescarDocumentosJugador(fichaJugadorActual.dni);  
- if (estadoGlobal.rol === 'Profesor') cargarRosterProfe();  
+ if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe();  
  else if (!document.getElementById('moduloJugadores').classList.contains('hidden')) cargarModuloJugadores();  
  } catch (e) {  
  mostrarAlerta(e.message);  
@@ -3278,7 +3273,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (!data.exito) throw new Error(data.error || "Error al eliminar.");  
  mostrarAlerta(data.mensaje || "Documento eliminado.");  
  await refrescarDocumentosJugador(dni);  
- if (estadoGlobal.rol === 'Profesor') cargarRosterProfe();  
+ if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe();  
  else if (!document.getElementById('moduloJugadores').classList.contains('hidden')) cargarModuloJugadores();  
  } catch (e) {  
  mostrarAlerta(e.message);  
@@ -3298,7 +3293,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  cont.innerHTML = "<p class='text-center text-slate-400 text-xs py-4 animate-pulse'>Cargando requisitos de la selección...</p>";  
   
  try {  
- const res = await fetch(`${URL_BACKEND}?action=obtenerDocumentosRequeridosEquipo\&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
+ const res = await fetch(`${URL_BACKEND}?action=obtenerDocumentosRequeridosEquipo&idEquipo=${encodeURIComponent(estadoGlobal.idEquipoSeleccionado)}`);  
  const data = await res.json();  
  listaDocsReqEditando = Array.isArray(data.requeridos) ? [...data.requeridos] : ["Ficha de Inscripción", "Examen Médico", "Autorización de Padres"];  
  renderChecklistConfigDocs_();  
@@ -3383,7 +3378,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  mostrarAlerta(data.mensaje);  
  cerrarModalConfigDocsEquipo();  
   
- if (estadoGlobal.rol === 'Profesor') cargarRosterProfe();  
+ if (estadoGlobal.modoVistaDual === 'DT') cargarRosterProfe();  
  else if (!document.getElementById('moduloJugadores').classList.contains('hidden')) cargarModuloJugadores();  
  } catch (e) {  
  mostrarAlerta(e.message);  
@@ -3423,6 +3418,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  if (!filtro || filtro === 'todos') return true;  
  const est = sem ? sem.estado : 'pendiente';  
  if (filtro === 'pendientes') return est === 'pendiente' || est === 'incompleto';  
+ if (filtro === 'rojo' || filtro === 'pendiente') return est === 'pendiente';  
  return est === filtro;  
  }  
   
@@ -3498,7 +3494,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  function abrirTecladoPin(inputId, titulo) {  
  kpTargetInputId = inputId;  
  const inp = document.getElementById(inputId);  
- kpValorActual = (inp?.value || "").replace(/\\D/g, "").slice(0, 8);  
+ kpValorActual = (inp?.value || "").replace(/\D/g, "").slice(0, 8);  
  const lblTit = document.getElementById("kpTitulo");  
  if (lblTit) lblTit.innerText = titulo || "🔢 Ingresar PIN";  
  kpRefrescarDisplay_();  
@@ -4469,7 +4465,7 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  </div>  
  <div class="px-4 mb-4 flex justify-between items-center">  
  <h3 class="font-bold text-slate-800 text-lg">Mis Equipos a Cargo</h3>  
- <button id="btnVolverModoCoord" onclick="volverAModoCoordinador_()" class="${estadoGlobal.rol !== 'Profesor' ? '' : 'hidden'} text-xs bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow hover:bg-black transition">👔 Panel Coordinador</button>  
+ <button id="btnVolverModoCoord" onclick="volverAModoCoordinador_()" class="hidden text-xs bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl shadow hover:bg-black transition">👔 Panel Coordinador</button>  
  </div>  
  <div id="contenedorEquiposProfesor" class="px-4"></div>  
  </div>  
@@ -4563,6 +4559,16 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  <button type="button" id="btnActualizarPinDT" onclick="cambiarPinDTActual()" class="bg-slate-900 hover:bg-black text-white text-xs font-bold px-4 py-2 rounded-xl transition shrink-0">Actualizar PIN</button>  
  </div>  
  <a id="btnWspReenviarPinDT" href="#" target="_blank" class="w-full flex justify-center items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white font-black py-3 rounded-xl text-xs shadow transition">📲 Enviar DNI y PIN por WhatsApp</a>  
+ </div>  
+  
+ <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">  
+ <div class="flex items-center justify-between">  
+ <p class="text-xs font-black text-slate-800 uppercase">🏅 Deportes Asignados al DT</p>  
+ <span class="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-lg">Multideporte</span>  
+ </div>  
+ <p class="text-[11px] text-slate-500">Marca los deportes en los que entrena este DT para que aparezca en el selector de cada disciplina.</p>  
+ <div id="edtContenedorDeportesDT" class="grid grid-cols-2 gap-1.5"></div>  
+ <button type="button" id="btnGuardarDeportesDT" onclick="guardarDeportesDTActual()" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 rounded-xl text-xs shadow transition">💾 Guardar Deportes del DT</button>  
  </div>  
  </div>  
  </div>  
