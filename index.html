@@ -2415,7 +2415,13 @@ Le recordamos que mañana vence el cobro de su suscripción (${freq} - ${diaTxt}
  let bloqueEstado = "";  
  if (d.estado === 'Activo') {  
  const linkMesa = `${URL_GITHUB}?token=${d.token}`;  
- bloqueEstado = `<div class="bg-green-50 border border-green-200 rounded-xl p-3 text-center"><p class="text-xs font-black text-green-800 mb-1">🟢 Partido Activo (En espera de registro)</p>${esDT ? `<div class="flex mt-2"><input type="text" id="detLinkMesa" value="${linkMesa}" readonly class="w-full border border-green-300 p-1.5 rounded-l-lg text-[10px] bg-white font-mono"><button onclick="copiarTextoInput('detLinkMesa')" class="bg-green-600 text-white px-3 rounded-r-lg text-[10px] font-bold">Copiar Link</button></div>` : ''}</div>`;  
+ const metaDep = META_DEPORTE[d.deporte || 'Fútbol'] || META_DEPORTE['Fútbol'];  
+ const listaNomConv = (d.convocados || []).map(c => `• #${c.camiseta} ${c.nombre}`).join("\n");  
+ const msgGrupoDet = `${metaDep.icon} *CONVOCATORIA OFICIAL (${d.deporte || 'Fútbol'})* ${metaDep.icon}\n\n*Rival:* ${d.rival}\n*Día y Hora:* ${formatDate(d.fechaPartido)}\n*Lugar:* ${d.lugar}${d.direccion ? `\n*Ref:* ${d.direccion}` : ''}\n\n*Jugadores Convocados:*\n${listaNomConv || '• Plantel convocado'}\n\n*Necesitamos apoyo:* ¿Algún padre voluntario para llevar las estadísticas en la Mesa de Control? Responda a este mensaje para enviarle el link privado.`;  
+ const msgPadreDet = `${metaDep.icon} *INVITACIÓN MESA DE CONTROL (${d.deporte || 'Fútbol'})* ${metaDep.icon}\n\nHola, ¿podrías apoyarnos llevando las estadísticas en la Mesa de Control de este partido?\n\n*Rival:* ${d.rival}\n*Día y Hora:* ${formatDate(d.fechaPartido)}\n*Lugar:* ${d.lugar}${d.direccion ? `\n*Ref:* ${d.direccion}` : ''}\n\n*Enlace de Mesa de Control:*\n${linkMesa}\n\nSolo ábrelo a la hora del partido para registrar marcador, cambios y eventos en vivo. ¡Muchas gracias!`;  
+ const urlWspGrupoDet = `https://wa.me/?text=${encodeURIComponent(msgGrupoDet)}`;  
+ const urlWspPadreDet = `https://wa.me/?text=${encodeURIComponent(msgPadreDet)}`;  
+ bloqueEstado = `<div class="bg-green-50 border border-green-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-black text-green-800">🟢 Partido Activo (En espera de registro)</p>${esDT ? `<div class="flex"><input type="text" id="detLinkMesa" value="${linkMesa}" readonly class="w-full border border-green-300 p-1.5 rounded-l-lg text-[10px] bg-white font-mono"><button onclick="copiarTextoInput('detLinkMesa')" class="bg-green-600 text-white px-3 rounded-r-lg text-[10px] font-bold shrink-0">Copiar Link</button></div><div class="grid grid-cols-1 gap-1.5 pt-1"><a href="${urlWspGrupoDet}" target="_blank" class="w-full flex justify-center items-center gap-1.5 bg-[#25D366] hover:bg-green-600 text-white font-black py-2 px-3 rounded-lg text-[11px] shadow-sm transition">📢 Enviar Convocatoria al Grupo (WhatsApp)</a><a href="${urlWspPadreDet}" target="_blank" class="w-full flex justify-center items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-black py-2 px-3 rounded-lg text-[11px] shadow-sm transition">📲 Invitar / Enviar Link al Padre Voluntario</a></div>` : ''}</div>`;  
  } else if (d.estado === 'Pendiente Aprobación') {  
  const inpParciales = esVoley  
  ? `<div><label class="block text-[9px] font-bold text-amber-800 uppercase">Parciales por Set (Ej. 25-21, 22-25, 15-11)</label><input type="text" id="aprParciales" value="${d.parciales || ''}" class="w-full border border-amber-300 rounded-lg p-1.5 text-xs font-mono font-bold bg-white"></div>`  
@@ -4526,9 +4532,11 @@ ${linkMesaPadre}
  </div>  
  <div class="p-4 mt-2">  
  <div class="grid grid-cols-2 gap-3">  
- <button onclick="abrirModuloProfe('profeCampeonatosView')" class="col-span-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-5 flex items-center justify-between shadow-md active:scale-[0.98] transition">  
- <div class="text-left"><span class="text-[10px] font-bold uppercase tracking-wider opacity-75">Gestionar Torneos</span><h3 class="text-xl font-black">Campeonatos</h3></div>  
- <span class="text-4xl">🏆</span>  
+ <button onclick="abrirModuloProfe('profeEstadisticasView')" class="bg-blue-600 hover:bg-blue-700 text-white rounded-2xl p-4 flex flex-col items-center justify-center shadow-md active:scale-[0.98] transition text-center">  
+ <span class="text-3xl mb-1.5">🏆</span><span class="text-xs font-black leading-tight">Dashboard<br>Campeonato</span>  
+ </button>  
+ <button onclick="abrirModuloProfe('profeCampeonatosView')" class="bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl p-4 flex flex-col items-center justify-center shadow-md active:scale-[0.98] transition text-center">  
+ <span class="text-3xl mb-1.5">🏅</span><span class="text-xs font-black leading-tight">Crear / Ver<br>Campeonatos</span>  
  </button>  
  <button onclick="abrirModuloProfe('profeRosterView')" class="bg-blue-50 border border-blue-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">👥</span><span class="text-sm font-bold text-blue-900 leading-tight">Seleccionados</span></button>  
  <button onclick="abrirModuloProfe('profeAsistenciaView')" class="bg-amber-50 border border-amber-200 rounded-2xl p-6 flex flex-col items-center shadow-sm active:scale-95 transition text-center"><span class="text-4xl mb-3">✅</span><span class="text-sm font-bold text-amber-900 leading-tight">Tomar<br>Asistencia</span></button>  
